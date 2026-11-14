@@ -78,7 +78,16 @@ Imbir,80,1.8,0.8,18
 Pomidory krojone z puszki,30,1.2,0.2,5.5
 Kostka bulionu warzywnego,200,8,8,25
 Vegeta,200,6,2,35
-Pieprz czarny,251,10,3.3,64`;
+Pieprz czarny,251,10,3.3,64
+Ryż parboiled,360,7.5,0.6,79
+Koncentrat pomidorowy,82,4.3,0.5,18.9
+Garam masala,379,14,15,50
+Papryka ostra mielona,282,14,13,54
+Brokuł,34,2.8,0.4,6.6
+Twaróg półtłusty,120,14,4.5,3
+Czosnek w proszku,331,16,0.7,73
+Oregano,265,9,4.3,69
+Natka pietruszki,36,3,0.8,6.3`;
 
         const categoriesCSV = `Product,Category
 Bataty,🥦 Warzywa i Owoce
@@ -160,7 +169,16 @@ Imbir,🥦 Warzywa i Owoce
 Pomidory krojone z puszki,🌾 Spiżarnia / Suche
 Kostka bulionu warzywnego,🌾 Spiżarnia / Suche
 Vegeta,🌾 Spiżarnia / Suche
-Pieprz czarny,🌾 Spiżarnia / Suche`;
+Pieprz czarny,🌾 Spiżarnia / Suche
+Ryż parboiled,🌾 Spiżarnia / Suche
+Koncentrat pomidorowy,🌾 Spiżarnia / Suche
+Garam masala,🌾 Spiżarnia / Suche
+Papryka ostra mielona,🌾 Spiżarnia / Suche
+Brokuł,🥦 Warzywa i Owoce
+Twaróg półtłusty,🥚 Nabiał i Jajka
+Czosnek w proszku,🌾 Spiżarnia / Suche
+Oregano,🌾 Spiżarnia / Suche
+Natka pietruszki,🥦 Warzywa i Owoce`;
 
         const mealsCSV = `Day,Meal,Person,Product,Amount,Unit
 4,Pancakes z serka wiejskiego,Oliwia,Serek wiejski,134,g
@@ -633,4 +651,62 @@ Pieprz czarny,🌾 Spiżarnia / Suche`;
 12,Shake proteinowy,Oliwia,Mleko 2%,200,ml
 12,Shake proteinowy,Albert,Odżywka białkowa whey,50,g
 12,Shake proteinowy,Albert,Mleko 2%,350,ml
+13,Śniadanie – jajecznica z twarogiem,Oliwia,Jajko,3,szt
+13,Śniadanie – jajecznica z twarogiem,Oliwia,Twaróg chudy,110,g
+13,Śniadanie – jajecznica z twarogiem,Oliwia,Chleb pełnoziarnisty,60,g
+13,Śniadanie – jajecznica z twarogiem,Oliwia,Masło,8,g
+13,Śniadanie – jajecznica z twarogiem,Oliwia,Keczup,25,g
+13,Śniadanie – jajecznica z twarogiem,Oliwia,Szczypiorek,5,g
+13,Śniadanie – jajecznica z twarogiem,Albert,Jajko,4,szt
+13,Śniadanie – jajecznica z twarogiem,Albert,Twaróg chudy,150,g
+13,Śniadanie – jajecznica z twarogiem,Albert,Chleb pełnoziarnisty,90,g
+13,Śniadanie – jajecznica z twarogiem,Albert,Masło,12,g
+13,Śniadanie – jajecznica z twarogiem,Albert,Keczup,30,g
+13,Śniadanie – jajecznica z twarogiem,Albert,Szczypiorek,8,g
+13,Obiad – Blacha butter chicken,Oliwia,Ryż parboiled,83,g
+13,Obiad – Blacha butter chicken,Oliwia,Passata pomidorowa,146,g
+13,Obiad – Blacha butter chicken,Oliwia,Kurczak pierś,175,g
+13,Obiad – Blacha butter chicken,Oliwia,Olej rzepakowy,6,g
+13,Obiad – Blacha butter chicken,Oliwia,Czosnek,4,g
+13,Obiad – Blacha butter chicken,Oliwia,Imbir,4,g
+13,Obiad – Blacha butter chicken,Oliwia,Koncentrat pomidorowy,6,g
+13,Obiad – Blacha butter chicken,Oliwia,Garam masala,5,g
+13,Obiad – Blacha butter chicken,Oliwia,Papryka ostra mielona,1,g
+13,Obiad – Blacha butter chicken,Oliwia,Jogurt naturalny,42,g
+13,Obiad – Blacha butter chicken,Oliwia,Masło,4,g
+13,Obiad – Blacha butter chicken,Oliwia,Brokuł,62,g
+13,Obiad – Blacha butter chicken,Albert,Ryż parboiled,147,g
+13,Obiad – Blacha butter chicken,Albert,Passata pomidorowa,257,g
+13,Obiad – Blacha butter chicken,Albert,Kurczak pierś,308,g
+13,Obiad – Blacha butter chicken,Albert,Olej rzepakowy,11,g
+13,Obiad – Blacha butter chicken,Albert,Czosnek,7,g
+13,Obiad – Blacha butter chicken,Albert,Imbir,8,g
+13,Obiad – Blacha butter chicken,Albert,Koncentrat pomidorowy,11,g
+13,Obiad – Blacha butter chicken,Albert,Garam masala,8,g
+13,Obiad – Blacha butter chicken,Albert,Papryka ostra mielona,1,g
+13,Obiad – Blacha butter chicken,Albert,Jogurt naturalny,73,g
+13,Obiad – Blacha butter chicken,Albert,Masło,7,g
+13,Obiad – Blacha butter chicken,Albert,Brokuł,110,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Jajko,1,szt
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Twaróg półtłusty,75,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Mąka pszenna,69,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Mozzarella light,16,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Masło,3,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Proszek do pieczenia,1,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Czosnek w proszku,1,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Oregano,1,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Oliwia,Natka pietruszki,2,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Jajko,1,szt
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Twaróg półtłusty,125,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Mąka pszenna,115,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Mozzarella light,28,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Masło,5,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Proszek do pieczenia,2,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Czosnek w proszku,1,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Oregano,1,g
+13,Kolacja – bułeczki twarogowe serowo-czosnkowe,Albert,Natka pietruszki,2,g
+13,Kolacja – shake proteinowy,Oliwia,Odżywka białkowa whey,25,g
+13,Kolacja – shake proteinowy,Oliwia,Mleko 2%,200,ml
+13,Kolacja – shake proteinowy,Albert,Odżywka białkowa whey,25,g
+13,Kolacja – shake proteinowy,Albert,Mleko 2%,200,ml
 `;
