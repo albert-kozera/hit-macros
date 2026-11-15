@@ -40,10 +40,11 @@
 
         <main class="main">
             <nav class="tabs">
-                <button class="tab-btn active" id="tab-btn-meals" onclick="switchTab('meals')">🍽️ Posiłki</button>
-                <button class="tab-btn" id="tab-btn-cele" onclick="switchTab('cele')">🎯 Cele</button>
-                <button class="tab-btn" id="tab-btn-ai" onclick="switchTab('ai')">🤖 AI</button>
-                <button class="tab-btn" id="tab-btn-burn" onclick="switchTab('burn')">🔥 Spalanie kalorii</button>
+                <button class="tab-btn active" id="tab-btn-meals" onclick="switchTab('meals')" aria-label="Posiłki">🍽️<span class="tab-text"> Posiłki</span></button>
+                <button class="tab-btn" id="tab-btn-cele" onclick="switchTab('cele')" aria-label="Cele">🎯<span class="tab-text"> Cele</span></button>
+                <button class="tab-btn" id="tab-btn-ai" onclick="switchTab('ai')" aria-label="AI">🤖<span class="tab-text"> AI</span></button>
+                <button class="tab-btn" id="tab-btn-calc" onclick="switchTab('calc')" aria-label="Kalkulator">🧮<span class="tab-text"> Kalkulator</span></button>
+                <button class="tab-btn" id="tab-btn-burn" onclick="switchTab('burn')" aria-label="Spalanie kalorii">🔥<span class="tab-text"> Spalanie kalorii</span></button>
             </nav>
 
             <section class="tab-panel active" id="tab-meals">
@@ -80,30 +81,13 @@
             <section class="tab-panel" id="tab-cele">
                 <h3 class="section-heading">📏 Pomiary tygodniowe</h3>
 
-                <!-- Wiersze żyją w measurements.json na gałęzi main, nie w tym pliku:
-                     odczyt idzie z GitHuba (bez tokenu — z Pages), zapis przez Contents API
-                     z tokenem wklejonym w przeglądarce. Bez tokenu zakładka jest podglądem.
-                     Domyślnie widok wykresów; przycisk przełącza na tabelę, gdzie klik
-                     w komórkę = edycja, a ✕ = usunięcie wiersza. -->
+                <!-- Wiersze żyją w measurements.json na gałęzi main, nie w tym pliku.
+                     Odczyt idzie z GitHuba (z Pages). Przycisk przełącza wykresy na tabelę. -->
                 <div class="meas-toolbar">
-                    <button class="meas-btn" onclick="loadMeasurements()">↻ Odśwież</button>
                     <button class="meas-btn" id="meas-view-btn" onclick="toggleMeasView()">📋 Tabelka</button>
-                    <button class="meas-btn" id="meas-connect-btn" onclick="onMeasConnectClick()">🔑 Podaj token</button>
-                </div>
-
-                <!-- Pole tokenu jest w markupie od razu, tylko schowane — dzięki temu
-                     nie budujemy go z JS i nie gubimy wpisanej wartości przy przerysowaniu. -->
-                <div class="meas-token-row" id="meas-token-row" hidden>
-                    <input type="password" id="meas-token-input" class="meas-token-input"
-                           placeholder="fine-grained PAT — tylko to repo, Contents: Read and write"
-                           autocomplete="off" onkeydown="onMeasTokenKey(event)">
-                    <button class="meas-btn" onclick="saveMeasToken()">Połącz</button>
                 </div>
 
                 <div class="meas-status" id="measurements-status"></div>
-                <p class="meas-hint" id="meas-hint" hidden>
-                    Podgląd — pomiary są publiczne, ale żeby je edytować, podaj token GitHuba.
-                </p>
 
                 <!-- Widok trzyma się w data-view na wspólnym rodzicu — CSS chowa jeden
                      z dwóch bloków, więc markupu nie trzeba duplikować ani generować. -->
@@ -146,6 +130,10 @@
                     </div>
                 </div>
 
+                <h3 class="section-heading">📊 Podsumowanie</h3>
+                <p class="meas-hint">Liczone z pomiarów wagi od pierwszego tygodnia do ostatniego. Szacunek to czas przy średnim tempie.</p>
+                <div class="targets-container" id="meas-summary"></div>
+
                 <h3 class="section-heading">🎯 Aktualne makro</h3>
 
                 <div class="targets-container">
@@ -187,6 +175,28 @@
                             <li><b>Krok po kroku:</b> Kopiuj prompt → Załącz plik dieta.html → Napisz który dzień sprawdzić.</li>
                         </ul>
                     </div>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="tab-calc">
+                <h3 class="section-heading">🧮 Kalkulator wydajności</h3>
+                <p class="calc-hint">Wpisz, ile każde z was ma przed obróbką (gotowanie, pieczenie, smażenie itp.) i ile masy zostało po niej. Dostaniesz nowe gramatury po obróbce.</p>
+                <div class="calc-card">
+                    <label class="calc-field">
+                        <span>Albert, przed obróbką (g)</span>
+                        <input type="number" id="calc-raw-albert" min="0" step="any" inputmode="decimal" placeholder="np. 200" oninput="updateYield()">
+                    </label>
+                    <label class="calc-field">
+                        <span>Oliwia, przed obróbką (g)</span>
+                        <input type="number" id="calc-raw-oliwia" min="0" step="any" inputmode="decimal" placeholder="np. 150" oninput="updateYield()">
+                    </label>
+                    <label class="calc-field">
+                        <span>Łącznie po obróbce (g)</span>
+                        <input type="number" id="calc-cooked" min="0" step="any" inputmode="decimal" placeholder="np. 500" oninput="updateYield()">
+                    </label>
+                </div>
+                <div class="calc-card calc-result" id="calc-result" aria-live="polite">
+                    <p class="calc-empty">Wpisz obie masy, żeby zobaczyć wynik.</p>
                 </div>
             </section>
 

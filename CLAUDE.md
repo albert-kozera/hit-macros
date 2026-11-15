@@ -176,8 +176,9 @@ bez wierszy dla tego numeru pokaże placeholder („Treść dnia N w przygotowan
   w `index.html` — zmiana celu wymaga edycji w obu miejscach. `weights` służy już tylko do
   przeliczania „białko na kg masy ciała" — w nagłówkach tabeli diety wagi **nie ma** (usunięta),
   bo trafiła do tabeli pomiarów.
-- Zakładka Cele ma stałą kolejność sekcji: najpierw **Pomiary tygodniowe**, pod nimi
-  **Aktualne makro** (cele Oliwii i Alberta). Każda sekcja to `<h3 class="section-heading">`
+- Zakładka Cele ma stałą kolejność sekcji: najpierw **Podsumowanie** (`#meas-summary`,
+  rysowane przez `renderSummary()` z `renderCharts()`, cele wagi w `WEIGHT_GOALS`), potem
+  **Pomiary tygodniowe**, pod nimi **Aktualne makro** (cele kaloryczne Oliwii i Alberta). Każda sekcja to `<h3 class="section-heading">`
   + `.targets-container` z dwiema kartami `.target-card`; nagłówek karty to samo imię.
   Pomiary **nie są już statycznym HTML-em** — w `index.html` zostały tylko nagłówki `<th>`,
   puste `<tbody id="measurements-oliwia">` / `-albert`, kontenery wykresów i przyciski,

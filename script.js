@@ -29,7 +29,7 @@
         // (hit-macros-meas-view) mają własne, zapisywane tam, gdzie się zmieniają.
         const UI_DAY_KEY = 'hit-macros-day';
         const UI_TAB_KEY = 'hit-macros-tab';
-        const UI_TABS = ['meals', 'cele', 'ai', 'burn'];
+        const UI_TABS = ['meals', 'cele', 'ai', 'calc', 'burn'];
 
         function parseProducts() {
             const lines = productsCSV.trim().split('\n').slice(1);
@@ -828,6 +828,81 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
                     ? '<div class="meas-chart-empty">Brak pomiarów — dodaj pierwszy tydzień.</div>'
                     : MEAS_METRICS.map(metric => buildChartCard(rows, metric, person)).join('');
             });
+            renderSummary();   // podsumowanie zawsze zgodne z tabelą i wykresami
+        }
+
+        // Cele wagi w kg — zapisane tu, bo to jedyne miejsce, gdzie liczymy postęp.
+        const WEIGHT_GOALS = { Oliwia: 60, Albert: 100 };
+
+        // Liczy postęp z pomiarów wagi: od pierwszego do ostatniego tygodnia z wagą.
+        // Tempo i szacunek idą z tego samego zakresu, więc są spójne z tym, co widać w tabeli.
+        function summarizeWeight(person) {
+            const rows = measurementsDB
+                .filter(m => m.person === person && !isEmptyValue(m.weight))
+                .sort((a, b) => a.week - b.week);
+            if (rows.length === 0) return null;
+
+            const first = rows[0];
+            const last = rows[rows.length - 1];
+            const goal = WEIGHT_GOALS[person];
+            const lostKg = first.weight - last.weight;
+            const weeks = last.week - first.week;
+            const perWeek = weeks > 0 ? lostKg / weeks : null;
+            const toGoal = last.weight - goal;
+            const totalToLose = first.weight - goal;
+
+            const waists = rows.filter(m => !isEmptyValue(m.waist));
+            const waistChange = waists.length >= 2
+                ? waists[waists.length - 1].waist - waists[0].waist
+                : null;
+
+            return {
+                startWeek: first.week,
+                startKg: first.weight,
+                lastWeek: last.week,
+                lastKg: last.weight,
+                lostKg,
+                lostPct: lostKg / first.weight * 100,
+                perWeek,
+                toGoal,
+                progressPct: totalToLose > 0 ? lostKg / totalToLose * 100 : null,
+                etaWeeks: perWeek > 0 && toGoal > 0 ? Math.ceil(toGoal / perWeek) : null,
+                waistChange
+            };
+        }
+
+        function renderSummary() {
+            const box = document.getElementById('meas-summary');
+            if (!box) return;
+            box.innerHTML = ['Oliwia', 'Albert'].map(person => {
+                const cls = person.toLowerCase();
+                const s = summarizeWeight(person);
+                if (!s) {
+                    return `<div class="target-card ${cls}"><h3>${person}</h3>` +
+                        '<div class="meas-chart-empty">Brak pomiarów wagi.</div></div>';
+                }
+                const goal = WEIGHT_GOALS[person];
+                const reached = s.toGoal <= 0;
+                const items = [
+                    ['Start (tydz. ' + s.startWeek + ')', formatNum(s.startKg) + ' kg'],
+                    ['Obecnie (tydz. ' + s.lastWeek + ')', formatNum(s.lastKg) + ' kg'],
+                    [s.lostKg >= 0 ? 'Zrzucono' : 'Przybyło',
+                        formatNum(Math.abs(s.lostKg)) + ' kg (' + formatNum(Math.abs(s.lostPct)) + ' %)'],
+                    ['Do celu (' + goal + ' kg)',
+                        reached ? 'cel osiągnięty ✅' : formatNum(s.toGoal) + ' kg'],
+                    ['Postęp do celu', s.progressPct === null ? '—' : formatNum(s.progressPct) + ' %'],
+                    ['Tempo / tydz.', s.perWeek === null ? '—' : formatNum(s.perWeek) + ' kg'],
+                    ['Szacunek', s.etaWeeks === null ? '—' : '~' + s.etaWeeks + ' tyg.'],
+                    ['Talia', s.waistChange === null ? '—' :
+                        (s.waistChange > 0 ? '+' : '') + formatNum(s.waistChange) + ' cm']
+                ];
+                return `<div class="target-card ${cls}"><h3>${person}</h3><div class="target-grid">` +
+                    items.map(([label, value]) =>
+                        `<div class="target-item"><span class="target-label">${label}</span>` +
+                        `<span class="target-value">${value}</span></div>`
+                    ).join('') +
+                    '</div></div>';
+            }).join('');
         }
 
         async function loadMeasurements() {
@@ -1160,6 +1235,47 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
                     element.className = 'meas-status';
                 }, 3500);
             }
+        }
+
+        // Kalkulator wydajności: masa przed obróbką (gotowanie, pieczenie itp.) i po niej.
+        // Liczy na bieżąco; nic nie zapisuje. Podział porcji między osoby to osobna funkcja.
+        function formatNum(value) {
+            return value.toLocaleString('pl-PL', { maximumFractionDigits: 1 });
+        }
+
+        // Dzieli masę po obróbce proporcjonalnie do tego, ile kto miał przed obróbką.
+        function updateYield() {
+            const rawAlbert = parseFloat(document.getElementById('calc-raw-albert').value);
+            const rawOliwia = parseFloat(document.getElementById('calc-raw-oliwia').value);
+            const cooked = parseFloat(document.getElementById('calc-cooked').value);
+            const box = document.getElementById('calc-result');
+
+            const valid = [rawAlbert, rawOliwia, cooked].every(v => !isNaN(v) && v >= 0);
+            const raw = rawAlbert + rawOliwia;
+            if (!valid || raw <= 0) {
+                box.innerHTML = '<p class="calc-empty">Wpisz masy obu osób i masę po obróbce, żeby zobaczyć wynik.</p>';
+                return;
+            }
+
+            const yieldPct = cooked / raw * 100;
+            const diff = raw - cooked;
+            const diffPct = Math.abs(diff) / raw * 100;
+            // Makaron czy ryż po obróbce biorą wodę, więc wynik może być większy niż wejściowa masa.
+            const changeRow = diff >= 0
+                ? `<div class="calc-row"><span>Strata wagi</span><b>${formatNum(diff)} g (${formatNum(diffPct)} %)</b></div>`
+                : `<div class="calc-row"><span>Przyrost wagi</span><b>${formatNum(-diff)} g (${formatNum(diffPct)} %)</b></div>`;
+
+            const shareRow = (name, rawPerson) => {
+                const share = rawPerson / raw * 100;
+                const portion = cooked * rawPerson / raw;
+                return `<div class="calc-row"><span>${name}</span><b>${formatNum(portion)} g (${formatNum(share)} %)</b></div>`;
+            };
+
+            box.innerHTML =
+                `<div class="calc-row"><span>Wydajność</span><b>${formatNum(yieldPct)} %</b></div>` +
+                changeRow +
+                shareRow('Albert', rawAlbert) +
+                shareRow('Oliwia', rawOliwia);
         }
 
         window.onload = () => {
