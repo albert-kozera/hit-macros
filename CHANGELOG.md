@@ -18,6 +18,11 @@ versions per [Semantic Versioning](https://semver.org/lang/pl/):
 - `/api/auth/me` returns `personId` and the household's `persons`.
 - Migration V4: persons table, UUID users, measurements re-pointed to persons.
 
+### Fixed
+- Login protection now counts failed attempts per account (5 failures lock that e-mail for 15 minutes,
+  success clears the counter). The previous per-IP limit in Nginx was shared by all visitors, because the
+  platform front proxy hides real client addresses, and it caused 503 errors on theme switching.
+
 ### Added
 - **Account settings** (backend 3.4.0, migration V6): each person's colour (6 colours), column side
   (own column left or right), theme (light, dark, sepia, ocean). `PATCH /api/auth/settings`.

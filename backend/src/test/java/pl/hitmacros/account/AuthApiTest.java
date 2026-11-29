@@ -122,6 +122,30 @@ class AuthApiTest {
     }
 
     @Test
+    void failedLoginsLockOnlyThatAccountAndSuccessClearsCounter() throws Exception {
+        register("throttle@test.pl", "Thr");
+        String wrong = "{\"email\":\"throttle@test.pl\",\"password\":\"zle-haslo-999\"}";
+        String right = "{\"email\":\"throttle@test.pl\",\"password\":\"haslo-testowe-2\"}";
+        // 4 failures, then a success: counter is cleared, so 4 more failures are still allowed.
+        for (int i = 0; i < 4; i++) {
+            mvc.perform(post("/api/auth/login").contentType(JSON).content(wrong)).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post("/api/auth/login").contentType(JSON).content(right)).andExpect(status().isOk());
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/auth/login").contentType(JSON).content(wrong)).andExpect(status().isUnauthorized());
+        }
+        // Now locked: even the right password is refused, with a coded error.
+        mvc.perform(post("/api/auth/login").contentType(JSON).content(right))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"));
+        // Other accounts are unaffected (no global lock).
+        register("other-throttle@test.pl", "Other");
+        mvc.perform(post("/api/auth/login").contentType(JSON)
+                        .content("{\"email\":\"other-throttle@test.pl\",\"password\":\"haslo-testowe-2\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void meWithoutTokenIsUnauthorized() throws Exception {
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
     }

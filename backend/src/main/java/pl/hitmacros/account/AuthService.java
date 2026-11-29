@@ -30,10 +30,12 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
     private final Duration ttl;
+    private final LoginThrottle throttle;
 
     public AuthService(UserAccountRepository users, HouseholdRepository households, PersonRepository persons,
-                       PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder,
+                       PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder, LoginThrottle throttle,
                        @Value("${app.jwt.ttl-days:30}") long ttlDays) {
+        this.throttle = throttle;
         this.users = users;
         this.households = households;
         this.persons = persons;
@@ -59,9 +61,16 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse login(String email, String password) {
-        UserAccount user = users.findByEmail(normalizeEmail(email))
+        String normalized = normalizeEmail(email);
+        throttle.ensureNotLocked(normalized);
+        UserAccount user = users.findByEmail(normalized)
                 .filter(u -> passwordEncoder.matches(password, u.getPasswordHash()))
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Wrong e-mail or password"));
+                .orElseThrow(() -> {
+                    throttle.recordFailure(normalized);
+                    return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
+                            "Wrong e-mail or password");
+                });
+        throttle.recordSuccess(normalized);
         return new AuthResponse(token(user), user.getId());
     }
 

@@ -178,6 +178,7 @@ export const messages: Record<Lang, Record<string, string>> = {
     'error.MEASUREMENT_NOT_FOUND': 'Nie znaleziono pomiaru.',
     'error.MEASUREMENT_CONFLICT': 'Pomiar dla tej osoby i tygodnia już istnieje.',
     'error.VALIDATION_FAILED': 'Nieprawidłowe dane. Sprawdź pola formularza.',
+    'error.TOO_MANY_ATTEMPTS': 'Zbyt wiele nieudanych prób. Spróbuj ponownie za 15 minut.',
   },
   en: {
     'app.loading': 'Loading…',
@@ -354,5 +355,6 @@ export const messages: Record<Lang, Record<string, string>> = {
     'error.MEASUREMENT_NOT_FOUND': 'Measurement not found.',
     'error.MEASUREMENT_CONFLICT': 'A measurement for this person and week already exists.',
     'error.VALIDATION_FAILED': 'Invalid data. Check the form fields.',
+    'error.TOO_MANY_ATTEMPTS': 'Too many failed attempts. Try again in 15 minutes.',
   },
 };
