@@ -13,7 +13,7 @@
 
     <groupId>pl.hitmacros</groupId>
     <artifactId>hit-macros-backend</artifactId>
-    <version>3.1.0</version>
+    <version>3.2.2</version>
     <name>hit-macros-backend</name>
     <description>Backend aplikacji hit-macros (Spring Boot + PostgreSQL)</description>
 

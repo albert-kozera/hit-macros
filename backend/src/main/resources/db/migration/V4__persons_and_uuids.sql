@@ -1,4 +1,4 @@
--- Person-based model (see CLAUDE.md, "A person is not a name").
+-- Person-based model (see CLAUDE.md, "Osoba to nie imię").
 -- A person is a body being measured; a user account is a login that points to one person.
 -- Identifiers are UUIDs. Measurements belong to a person, never to a name.
 --
