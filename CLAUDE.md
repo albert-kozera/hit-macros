@@ -272,6 +272,9 @@ rows for that number will show a placeholder ("Treść dnia N w przygotowaniu...
   are written in English. Exception: UI texts stay in Polish until we decide otherwise.
   Dish and product names in the data (`data.js`, the database) stay in Polish, because they are
   content, not code.
+- **Applied Flyway migrations are immutable.** Flyway checksums every applied file, so even a comment
+  change breaks startup on the server (`FlywayValidateException`). Never edit V1..Vn once deployed;
+  add a new `Vn+1__...sql` instead. The migrations keep their original text, including Polish comments.
 - **A person is not a name.** Every person and every account has a UUID. Measurements belong to a
   person (`person_id`), not to a text with a name. The name is only a display label.
 
