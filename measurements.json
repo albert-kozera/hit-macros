@@ -311,6 +311,54 @@
       "chest": null,
       "bicepsL": null,
       "bicepsP": null
+    },
+    {
+      "id": 27,
+      "person": "Oliwia",
+      "week": 14,
+      "weight": 63.2,
+      "waist": null,
+      "belly": null,
+      "thigh": null,
+      "chest": null,
+      "bicepsL": null,
+      "bicepsP": null
+    },
+    {
+      "id": 28,
+      "person": "Oliwia",
+      "week": 15,
+      "weight": 63.1,
+      "waist": 75.0,
+      "belly": 90.0,
+      "thigh": 57.0,
+      "chest": 94.0,
+      "bicepsL": 32.0,
+      "bicepsP": 31.0
+    },
+    {
+      "id": 29,
+      "person": "Albert",
+      "week": 14,
+      "weight": 102.2,
+      "waist": null,
+      "belly": null,
+      "thigh": null,
+      "chest": null,
+      "bicepsL": null,
+      "bicepsP": null
+    },
+    {
+      "id": 30,
+      "person": "Albert",
+      "week": 15,
+      "weight": 102.4,
+      "waist": 85.0,
+      "belly": 94.0,
+      "thigh": 66.0,
+      "chest": 104.0,
+      "bicepsL": 40.0,
+      "bicepsP": 39.0
     }
   ]
 }
