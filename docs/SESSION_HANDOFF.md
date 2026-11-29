@@ -12,7 +12,7 @@ Users of the production app: Albert (ADMIN, first account) and Oliwia (linked to
 
 ## 2. Production (deployed)
 
-- Public address: https://hitmacros.mikrus.dev/ (Mikrus server `wiktor254`, Ubuntu 24.04, 1 GB RAM).
+- Public address: https://duommy.mikrus.dev/ (Mikrus server `wiktor254`, Ubuntu 24.04, 1 GB RAM). Old address hitmacros.mikrus.dev still answers but is not used.
 - Containers in `/opt/hitmacros` (git clone of `albert-kozera/hit-macros`, branch `main`):
   - `hitmacros-web-1`: Nginx serving the React build (host port 127.0.0.1:8081).
   - `hitmacros-api-1`: Spring Boot backend, backend version **3.4.1** (host port 127.0.0.1:8080).

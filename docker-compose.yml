@@ -39,7 +39,7 @@ services:
     mem_limit: 450m
 
   # Frontend (Nginx with the static build). Published only on 127.0.0.1:8081,
-  # external traffic comes in via the host's Nginx (hitmacros.mikrus.dev).
+  # external traffic comes in via the host's Nginx (duommy.mikrus.dev).
   web:
     build: ./frontend
     restart: unless-stopped
