@@ -16,6 +16,9 @@ public class Measurement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "household_id", nullable = false)
+    private Long householdId;
+
     @Column(nullable = false, length = 20)
     private String person;
 
@@ -47,12 +50,14 @@ public class Measurement {
         // dla JPA
     }
 
-    public Measurement(String person, Integer week) {
+    public Measurement(Long householdId, String person, Integer week) {
+        this.householdId = householdId;
         this.person = person;
         this.week = week;
     }
 
     public Long getId() { return id; }
+    public Long getHouseholdId() { return householdId; }
     public String getPerson() { return person; }
     public Integer getWeek() { return week; }
     public BigDecimal getWeight() { return weight; }

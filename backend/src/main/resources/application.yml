@@ -21,3 +21,9 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+
+app:
+  jwt:
+    # Wymagane (bez wartości domyślnej). Min. 32 znaki; w .env na serwerze.
+    secret: ${APP_JWT_SECRET}
+    ttl-days: 30

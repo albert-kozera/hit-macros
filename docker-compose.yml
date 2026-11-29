@@ -33,6 +33,7 @@ services:
       DB_USER: hitmacros
       DB_PASSWORD: ${DB_PASSWORD:?ustaw DB_PASSWORD w pliku .env}
       BIND_ADDRESS: 0.0.0.0
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?ustaw APP_JWT_SECRET w pliku .env (min 32 znaki)}
     ports:
       - "127.0.0.1:8080:8080"
     mem_limit: 450m

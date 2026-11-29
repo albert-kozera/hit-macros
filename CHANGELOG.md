@@ -10,6 +10,14 @@ wersje wg [Semantic Versioning](https://semver.org/lang/pl/):
 ## [Unreleased]
 
 ### Dodane
+- **Konta**: rejestracja (otwarta), logowanie (JWT, 30 dni), `GET /api/auth/me`. Hasła BCrypt.
+- **Pary**: każde konto ma gospodarstwo. Kod zaproszenia (`POST /api/households/invites`, 7 dni,
+  jednorazowy) i dołączenie (`POST /api/households/join`) łączą konta we wspólne dane.
+  Para ma max 2 osoby; konto dołączające nie może mieć własnych pomiarów ani innych członków.
+- **Panel admina (API)**: `GET /api/admin/users`, tylko rola ADMIN (pierwsze konto).
+- Pomiary są zawężone do gospodarstwa zalogowanego konta; wymagają tokenu.
+- Migracja V3: tabele `users`, `households`, `household_invites`; istniejące pomiary przypisane do pary pierwszej.
+- Kopie zapasowe bazy na serwerze: codziennie 03:15 `pg_dump`, 5 najnowszych (`/backup/DB`).
 - Backend `backend/` (Spring Boot 3.5, Java 21, Flyway, PostgreSQL): API pomiarów tygodniowych
   `GET/POST /api/measurements`, `PUT/DELETE /api/measurements/{id}`. Bez logowania na tym etapie.
 - Pomiary w PostgreSQL: migracja `V1` tworzy tabelę, `V2` importuje 30 wierszy z `measurements.json`.
