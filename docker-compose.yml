@@ -1,0 +1,41 @@
+# Backend + PostgreSQL. Uruchomienie na serwerze:
+#   cp .env.example .env   # i ustaw DB_PASSWORD (długie losowe hasło)
+#   docker compose up -d --build
+#
+# Publikowany jest TYLKO 127.0.0.1:8080 (API). Postgres nie ma portu na zewnątrz.
+# API nie ma jeszcze logowania, więc NIE wystawiamy go w Nginx publicznie.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hitmacros
+      POSTGRES_USER: hitmacros
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?ustaw DB_PASSWORD w pliku .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hitmacros -d hitmacros"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 320m
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/hitmacros
+      DB_USER: hitmacros
+      DB_PASSWORD: ${DB_PASSWORD:?ustaw DB_PASSWORD w pliku .env}
+      BIND_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 450m
+
+volumes:
+  pgdata:

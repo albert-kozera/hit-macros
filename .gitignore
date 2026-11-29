@@ -19,3 +19,6 @@ backend/gradle/
 
 # backend (Maven)
 backend/target/
+
+# Sekrety lokalne/serwerowe (hasło do bazy)
+.env
