@@ -1,9 +1,13 @@
 # Blokada arkusza Excela - powstaje, gdy measurements.xlsx jest otwarty w Excelu.
 ~$*
 
-# Resztki po usuniętym backendzie w Javie. Katalog zniknął z repo, ale baza H2
+# Resztki po starym backendzie w Javie (Gradle + H2). Kod zniknął z repo, ale baza H2
 # (backend/data/hitmacros.mv.db) została na dysku jako kopia zapasowa pomiarów.
-backend/
+# Nowy backend (pom.xml, src/) jest śledzony; ignorujemy tylko stare artefakty.
+backend/data/
+backend/build/
+backend/.gradle/
+backend/gradle/
 
 # Artefakty testów w headless Chrome (zrzuty DOM i ekranu, profil przeglądarki).
 # Profile nazywamy .chrome-p<coś>, bo Chrome blokuje dwa procesy na tym samym katalogu.
@@ -12,3 +16,6 @@ backend/
 .shot-*.html
 .chart-*.png
 .chrome-p*/
+
+# backend (Maven)
+backend/target/

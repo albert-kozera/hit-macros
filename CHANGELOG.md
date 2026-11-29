@@ -9,6 +9,13 @@ wersje wg [Semantic Versioning](https://semver.org/lang/pl/):
 
 ## [Unreleased]
 
+### Dodane
+- Backend `backend/` (Spring Boot 3.5, Java 21, Flyway, PostgreSQL): API pomiarów tygodniowych
+  `GET/POST /api/measurements`, `PUT/DELETE /api/measurements/{id}`. Bez logowania na tym etapie.
+- Pomiary w PostgreSQL: migracja `V1` tworzy tabelę, `V2` importuje 30 wierszy z `measurements.json`.
+- Walidacja wejścia (osoba, tydzień >= 1, zakresy i jedno miejsce po przecinku) i konflikt
+  `409` przy zdublowanym tygodniu. Testy na prawdziwym PostgreSQL 16 (embedded, bez Dockera).
+
 ### Planowane (refaktor)
 - Baza PostgreSQL zamiast `data.js` / `measurements.json` jako źródła prawdy.
 - Backend w Javie (Spring Boot 3, Flyway, JWT).
