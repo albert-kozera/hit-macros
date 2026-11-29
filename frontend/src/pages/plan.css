@@ -1,44 +1,245 @@
-/* Plan page. Everything is scoped under .plan-page; colours come from CSS variables
-   and the per-person accent from --person-color (set inline from palette.ts). */
+/* Plan page. Everything is scoped under .plan-page. Colours come from theme variables;
+   the per-person colour arrives as --person-color (set inline from palette.ts) and is only
+   used as text or mixed into a transparent tint, so no hex lives in this file. */
+
+.plan-page { gap: 14px; }
 
 .plan-page .loading {
   opacity: 0.45;
   transition: opacity 0.15s ease;
 }
 
+.plan-page .shop-body { transition: opacity 0.15s ease; }
+
 @media (prefers-reduced-motion: reduce) {
-  .plan-page .loading { transition: none; }
+  .plan-page .loading,
+  .plan-page .shop-body { transition: none; }
 }
 
-.plan-page .meal-table {
-  min-width: 20rem;
-  font-size: 0.9rem;
+.plan-page .plan-heading {
+  margin: 0 0 0 4px;
+  font-size: 1.25rem;
 }
 
-.plan-page .meal-table th,
-.plan-page .meal-table td {
-  white-space: normal;
-  vertical-align: top;
-  padding: 10px 8px;
+/* Header: day navigation */
+.plan-page .plan-head { padding: 14px 16px; }
+
+.plan-page .plan-head-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
 }
 
-.plan-page .meal-table thead th {
+.plan-page .nav-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.plan-page .plan-head-center {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.plan-page .plan-kicker {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-page .plan-day-title {
+  margin: 0;
+  width: 100%;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.plan-page .plan-title-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.plan-page .plan-title-btn:hover { background: var(--accent-tint); }
+
+.plan-page .plan-caret {
+  margin-left: 6px;
+  font-size: 0.9em;
+  color: var(--accent);
+}
+
+.plan-page .status-chip {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--chip, var(--muted));
+  background: color-mix(in srgb, var(--chip, var(--muted)) 14%, transparent);
+}
+
+.plan-page .chip-COMPLETE { --chip: var(--success); }
+.plan-page .chip-PENDING { --chip: var(--accent); }
+.plan-page .chip-QUESTION { --chip: var(--danger); }
+.plan-page .chip-EMPTY { --chip: var(--muted); }
+
+/* Day list dialog (bottom sheet on phones, centred on wider screens) */
+.plan-page .plan-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.plan-page .plan-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: var(--shadow);
+  outline: none;
+}
+
+@media (min-width: 600px) {
+  .plan-page .plan-sheet-backdrop { align-items: center; }
+  .plan-page .plan-sheet { border-radius: var(--radius); }
+}
+
+.plan-page .plan-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.plan-page .plan-sheet-head h2 { margin: 0; }
+
+.plan-page .plan-group { margin-top: 14px; }
+
+.plan-page .plan-group h3 {
+  margin: 0 0 6px;
   font-size: 0.8rem;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
-.plan-page .meal-table .person-col {
-  border-top: 3px solid var(--person-color, var(--line));
-  color: var(--person-color, var(--muted));
+.plan-page .plan-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
 }
 
-.plan-page .meal-table tbody .meal-name {
-  font-weight: 400;
-  font-size: 0.95rem;
-  text-transform: none;
-  letter-spacing: 0;
+.plan-page .plan-day-row {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
   color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.plan-page .plan-day-row.active {
+  background: var(--accent-tint);
+  border-color: var(--accent);
+}
+
+.plan-page .plan-day-mark {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* Meal cards */
+.plan-page .meal-list { display: grid; gap: 14px; }
+
+.plan-page .meal-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.plan-page .meal-card .meal-name {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.plan-page .meal-people,
+.plan-page .sum-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+/* Person columns: the tint is the person's colour at about 12 %, the name uses the full colour. */
+.plan-page .person-col,
+.plan-page .sum-block {
+  min-width: 0;
+  background: var(--accent-tint);
+  background: color-mix(in srgb, var(--person-color, var(--line)) 12%, transparent);
+}
+
+.plan-page .person-col { padding: 12px; }
+.plan-page .person-col + .person-col { border-left: 1px solid var(--line); }
+
+.plan-page .person-name {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--person-color, var(--muted));
+  overflow-wrap: anywhere;
 }
 
 .plan-page .items {
@@ -46,48 +247,125 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 3px;
-  color: var(--ink);
+  gap: 6px;
 }
 
-.plan-page .macros {
+.plan-page .items li { display: grid; gap: 1px; }
+
+.plan-page .item-product {
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.plan-page .item-amount {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-page .pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.plan-page .pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-page .pill-kcal { font-weight: 800; }
+
+/* Daily summary */
+.plan-page .day-sum { margin-top: 18px; }
+
+.plan-page .day-sum h3 {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.plan-page .sum-block {
+  padding: 12px;
+  border-radius: 14px;
+}
+
+.plan-page .sum-block .person-name { margin-bottom: 4px; }
+
+.plan-page .sum-kcal {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-page .sum-kcal span {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.plan-page .sum-bar {
+  display: flex;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.plan-page .seg { display: block; height: 100%; }
+.plan-page .seg-b { background: color-mix(in srgb, var(--ink) 80%, var(--surface)); }
+.plan-page .seg-t { background: color-mix(in srgb, var(--ink) 50%, var(--surface)); }
+.plan-page .seg-w { background: color-mix(in srgb, var(--ink) 22%, var(--surface)); }
+
+.plan-page .sum-pct {
   margin-top: 6px;
   font-size: 0.8rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.plan-page .meal-table tfoot th,
-.plan-page .meal-table tfoot td {
-  border-top: 2px solid var(--ink);
-  border-bottom: 0;
-  background: var(--bg);
-  padding-top: 12px;
-}
-
-.plan-page .meal-table tfoot th {
+.plan-page .sum-pkg {
+  margin-top: 4px;
   font-size: 0.8rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--ink);
-}
-
-.plan-page .total-kcal {
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--accent);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.plan-page .total-kcal span {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--muted);
+/* Phones: two columns stay side by side with smaller text; only very narrow screens stack. */
+@media (max-width: 599px) {
+  .plan-page .person-col,
+  .plan-page .sum-block { padding: 10px 8px; }
+  .plan-page .items,
+  .plan-page .item-product { font-size: 0.85rem; }
+  .plan-page .pill { padding: 2px 6px; font-size: 0.72rem; }
+  .plan-page .sum-kcal { font-size: 1.35rem; }
+  .plan-page .plan-day-title { font-size: 1.2rem; }
 }
 
-.plan-page .shop-body { transition: opacity 0.15s ease; }
+@media (max-width: 340px) {
+  .plan-page .meal-people,
+  .plan-page .sum-grid {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+  .plan-page .person-col + .person-col {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}

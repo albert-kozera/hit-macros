@@ -20,8 +20,8 @@ def test_couple_claims_start_data_and_plan_shows_macros(driver, app_url, plan_ac
     login(driver, app_url, plan_account)
     driver.get(f"{app_url}/plan")
     # Day 1 totals for Oliwia, as computed from the old app's formulas.
-    wait_for(driver, EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".meal-table tfoot"), "1717 kcal"))
-    assert "2708 kcal" in driver.find_element(By.CSS_SELECTOR, ".meal-table tfoot").text
+    wait_for(driver, EC.text_to_be_present_in_element((By.CSS_SELECTOR, "[data-testid=meals]"), "1717"))
+    assert "2708" in driver.find_element(By.CSS_SELECTOR, "[data-testid=meals]").text
 
 
 def test_plan_shopping_tick_survives_reload(driver, app_url, plan_account):

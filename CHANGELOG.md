@@ -19,6 +19,7 @@ versions per [Semantic Versioning](https://semver.org/lang/pl/):
 - Migration V4: persons table, UUID users, measurements re-pointed to persons.
 
 ### Changed
+- Meals screen (was "Plan dnia"): header with day name and previous/next arrows, list of all days in a dialog, meal cards with the person colour as a light tint, readable ingredient list and macro pills.
 - Measurements: the person filter is mandatory (no "All"), the Person column is gone, and the two charts
   (weight, waist) are stacked for the selected person with their own scales.
 

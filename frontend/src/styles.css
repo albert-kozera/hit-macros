@@ -251,3 +251,6 @@ tr.active td { background: var(--accent-tint); }
 .tp-title { display: block; width: 60%; height: 7px; border-radius: 3px; background: var(--ink); }
 .tp-text { display: block; width: 85%; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--muted); }
 .tp-btn { display: block; width: 44%; height: 10px; margin-top: 8px; border-radius: 999px; background: var(--accent); }
+
+/* The logo is a link to the plan: it should look like a logo, not like a text link. */
+.brand { text-decoration: none; }

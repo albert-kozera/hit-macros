@@ -28,19 +28,18 @@ def test_duommy_brand_opens_plan_and_plan_tab_is_gone(driver, app_url, new_user)
 def test_day_switch_never_removes_the_meal_table(driver, app_url, plan_account):
     login(driver, app_url, plan_account)
     driver.get(f"{app_url}/plan")
-    wait_for(driver, EC.presence_of_element_located((By.CSS_SELECTOR, ".meal-table")))
-    buttons = driver.find_elements(By.CSS_SELECTOR, ".day-btn")
-    assert len(buttons) >= 2
+    wait_for(driver, EC.presence_of_element_located((By.CSS_SELECTOR, "[data-testid=meals]")))
+    next_button = driver.find_element(By.CSS_SELECTOR, "[data-testid=day-next]")
     # Sample the DOM every few milliseconds while switching day, record whether the table ever disappears.
     driver.execute_script("""
         window.__gaps = 0; window.__samples = 0;
         window.__timer = setInterval(() => {
             window.__samples++;
-            if (!document.querySelector('.meal-table')) window.__gaps++;
+            if (!document.querySelector('[data-testid=meals]')) window.__gaps++;
         }, 5);
     """)
-    buttons[1].click()
-    wait_for(driver, EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".day-btn.active"), "2"))
+    next_button.click()
+    wait_for(driver, EC.text_to_be_present_in_element((By.CSS_SELECTOR, "[data-testid=day-title]"), "Pizza"))
     time.sleep(1.5)
     driver.execute_script("clearInterval(window.__timer)")
     gaps = driver.execute_script("return window.__gaps")
