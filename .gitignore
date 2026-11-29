@@ -1,16 +1,16 @@
-# Blokada arkusza Excela - powstaje, gdy measurements.xlsx jest otwarty w Excelu.
+# Excel lock file - created when measurements.xlsx is open in Excel.
 ~$*
 
-# Resztki po starym backendzie w Javie (Gradle + H2). Kod zniknął z repo, ale baza H2
-# (backend/data/hitmacros.mv.db) została na dysku jako kopia zapasowa pomiarów.
-# Nowy backend (pom.xml, src/) jest śledzony; ignorujemy tylko stare artefakty.
+# Leftovers from the old Java backend (Gradle + H2). The code is gone from the repo, but the H2 database
+# (backend/data/hitmacros.mv.db) stays on disk as a backup of the measurements.
+# The new backend (pom.xml, src/) is tracked; we only ignore the old artifacts.
 backend/data/
 backend/build/
 backend/.gradle/
 backend/gradle/
 
-# Artefakty testów w headless Chrome (zrzuty DOM i ekranu, profil przeglądarki).
-# Profile nazywamy .chrome-p<coś>, bo Chrome blokuje dwa procesy na tym samym katalogu.
+# Test artifacts from headless Chrome (DOM and screen dumps, browser profile).
+# Profiles are named .chrome-p<something>, because Chrome blocks two processes on the same directory.
 .p*.html
 .shot-*.png
 .shot-*.html
@@ -20,10 +20,10 @@ backend/gradle/
 # backend (Maven)
 backend/target/
 
-# Sekrety lokalne/serwerowe (hasło do bazy)
+# Local/server secrets (database password)
 .env
 
-# Frontend: zależności i build (powstają w kontenerze)
+# Frontend: dependencies and build (created in the container)
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo

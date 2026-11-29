@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
+import { useI18n } from './i18n';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -9,8 +10,9 @@ import PlanPage from './pages/PlanPage';
 
 export default function App() {
   const { me, loading } = useAuth();
+  const { t } = useI18n();
 
-  if (loading) return <div className="splash">Ładowanie…</div>;
+  if (loading) return <div className="splash">{t('app.loading')}</div>;
 
   if (!me) {
     return (

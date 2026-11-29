@@ -41,13 +41,13 @@ export interface Measurement {
   bicepsP: number | null;
 }
 
-/** Measurement fields in display order (key, label). */
-export const MEASURE_FIELDS: { key: keyof Omit<Measurement, 'id' | 'personId' | 'personName' | 'week'>; label: string }[] = [
-  { key: 'weight', label: 'Waga (kg)' },
-  { key: 'waist', label: 'Talia (cm)' },
-  { key: 'belly', label: 'Brzuch (cm)' },
-  { key: 'thigh', label: 'Udo (cm)' },
-  { key: 'chest', label: 'Klatka (cm)' },
-  { key: 'bicepsL', label: 'Biceps L (cm)' },
-  { key: 'bicepsP', label: 'Biceps P (cm)' },
+/** Measurement fields in display order: data key and translation key of the label. */
+export const MEASURE_FIELDS: { key: keyof Omit<Measurement, 'id' | 'personId' | 'personName' | 'week'>; labelKey: string }[] = [
+  { key: 'weight', labelKey: 'measure.field.weight' },
+  { key: 'waist', labelKey: 'measure.field.waist' },
+  { key: 'belly', labelKey: 'measure.field.belly' },
+  { key: 'thigh', labelKey: 'measure.field.thigh' },
+  { key: 'chest', labelKey: 'measure.field.chest' },
+  { key: 'bicepsL', labelKey: 'measure.field.bicepsL' },
+  { key: 'bicepsP', labelKey: 'measure.field.bicepsP' },
 ];

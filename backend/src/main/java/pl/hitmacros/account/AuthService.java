@@ -1,5 +1,6 @@
 package pl.hitmacros.account;
 
+import pl.hitmacros.web.ApiException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
@@ -14,7 +15,6 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Registration creates a single-person household: a new account is always one person.
@@ -45,7 +45,7 @@ public class AuthService {
     public AuthResponse register(String email, String password, String displayName) {
         String normalized = normalizeEmail(email);
         if (users.existsByEmail(normalized)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this e-mail already exists");
+            throw new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this e-mail already exists");
         }
         String name = displayName.trim();
         // The very first account is the administrator.
@@ -61,8 +61,7 @@ public class AuthService {
     public AuthResponse login(String email, String password) {
         UserAccount user = users.findByEmail(normalizeEmail(email))
                 .filter(u -> passwordEncoder.matches(password, u.getPasswordHash()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                        "Wrong e-mail or password"));
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Wrong e-mail or password"));
         return new AuthResponse(token(user), user.getId());
     }
 

@@ -6,57 +6,57 @@ An app that generates ready-to-follow meal plans that fit your macros.
 
 https://albert-kozera.github.io/hit-macros/
 
-## Struktura plików
+## File structure
 
-| Plik | Rola |
+| File | Role |
 |------|------|
-| `index.html` | Struktura strony + linki do reszty (sekcja Pomiary to kontenery wypełniane przez JS) |
-| `style.css` | Style (wyodrębnione z `<style>`) |
-| `data.js` | Dane: `productsCSV`, `categoriesCSV`, `mealsCSV` (źródło danych dla aplikacji) |
-| `script.js` | Logika: parsowanie danych, renderowanie tabel, lista zakupów, AI prompty |
-| `products.csv` / `categories.csv` / `meals.csv` | Wierne kopie danych z `data.js` w czystym formacie CSV (do wglądu / dla AI) |
-| `measurements.json` | Pomiary tygodniowe — plik z danymi zakładki Cele, w repo i serwowany przez Pages |
-| `measurements.xlsx` | Historyczne pomiary tygodniowe — archiwum tego, co trafiło do `measurements.json` (aplikacja go nie czyta) |
-| `5groszy.html` | Gra „Olek 5 Groszy" osadzona w zakładce „Spalanie kalorii" (iframe) |
-| `mightguy.jpg` | Tło tej gry |
+| `index.html` | Page structure + links to the rest (the Measurements section is containers filled by JS) |
+| `style.css` | Styles (extracted from `<style>`) |
+| `data.js` | Data: `productsCSV`, `categoriesCSV`, `mealsCSV` (the data source for the app) |
+| `script.js` | Logic: data parsing, table rendering, shopping list, AI prompts |
+| `products.csv` / `categories.csv` / `meals.csv` | Faithful copies of the data from `data.js` in plain CSV format (for reference / for AI) |
+| `measurements.json` | Weekly measurements — the data file for the Cele tab, kept in the repo and served by Pages |
+| `measurements.xlsx` | Historical weekly measurements — an archive of what went into `measurements.json` (the app does not read it) |
+| `5groszy.html` | Game „Olek 5 Groszy" embedded in the „Spalanie kalorii" tab (iframe) |
+| `mightguy.jpg` | Background of this game |
 
-**Uwaga:** dane diety edytuje się w `data.js` (aplikacja działa po otwarciu pliku z dysku, bez
-serwera). Pomiary w zakładce Cele też nie potrzebują żadnego serwera — leżą w pliku w repo.
+**Note:** diet data is edited in `data.js` (the app works after opening the file from disk, without
+a server). Measurements in the Cele tab also need no server — they live in a file in the repo.
 
-## Pomiary tygodniowe (zapis przez GitHub)
+## Weekly measurements (saving via GitHub)
 
-Zakładka **Cele** pokazuje pomiary domyślnie jako **wykresy** (waga, obwody, biceps — po jednym
-kafelku na metrykę, w podziale na osoby). Przycisk **📋 Tabelka** przełącza na tabelę z edycją,
-a ten sam przycisk wraca do wykresów. Wybrany widok pamięta się w przeglądarce.
+The **Cele** tab shows measurements as **charts** by default (weight, circumferences, biceps — one
+tile per metric, split by person). The **📋 Tabelka** button switches to an editable table, and the
+same button returns to the charts. The chosen view is remembered in the browser.
 
-Dane siedzą w **`measurements.json` w tym repo**. Nie ma żadnego serwera: strona czyta plik
-z GitHub Pages, a zapis idzie prosto do repo przez **GitHub Contents API** — z Twojej
-przeglądarki. Dzięki temu pomiary są widoczne na opublikowanej stronie także wtedy, gdy Twój
-komputer jest wyłączony.
+The data lives in **`measurements.json` in this repo**. There is no server: the page reads the file
+from GitHub Pages, and saves go straight to the repo via the **GitHub Contents API** — from your
+browser. This way the measurements are visible on the published page even when your computer is
+switched off.
 
-| Kto | Co może |
-|-----|---------|
-| Ktokolwiek z linkiem | **Czytać** pomiary (strona i JSON są publiczne) |
-| Kto wkleił swój token | Czytać **i zapisywać** |
+| Who | What they can do |
+|-----|------------------|
+| Anyone with the link | **Read** measurements (the page and the JSON are public) |
+| Whoever pasted their token | Read **and write** |
 
-Czyli opublikowana strona jest domyślnie **tylko do odczytu**. Żeby edytować, kliknij
-**🔑 Podaj token** nad tabelą i wklej token GitHuba — raz na przeglądarkę.
+So the published page is **read-only** by default. To edit, click **🔑 Podaj token** above the table
+and paste a GitHub token — once per browser.
 
 ### Token
 
-Potrzebny jest **fine-grained personal access token**:
+You need a **fine-grained personal access token**:
 
 1. GitHub → *Settings* → *Developer settings* → *Personal access tokens* → *Fine-grained tokens* → *Generate new token*.
-2. **Repository access:** tylko `hit-macros`.
-3. **Permissions** → *Repository permissions* → **Contents: Read and write** (nic więcej).
-4. Krótki termin ważności — po wygaśnięciu wklejasz nowy.
+2. **Repository access:** only `hit-macros`.
+3. **Permissions** → *Repository permissions* → **Contents: Read and write** (nothing more).
+4. A short expiry — when it expires, paste a new one.
 
-Token ląduje wyłącznie w `localStorage` Twojej przeglądarki. **Nigdy** nie trafia do repo,
-do kodu ani do adresu URL. Przycisk **🔓 Rozłącz** go usuwa.
+The token goes only into your browser's `localStorage`. It **never** ends up in the repo, the code,
+or the URL. The **🔓 Rozłącz** button removes it.
 
-Token z szerszymi uprawnieniami nie ma tu czego szukać — do niczego więcej nie jest potrzebny.
+A token with broader permissions is not needed here — nothing else requires it.
 
-### Jak to działa
+### How it works
 
 ```
 odczyt bez tokenu   GET  https://albert-kozera.github.io/hit-macros/measurements.json
@@ -64,18 +64,18 @@ odczyt z tokenem    GET  https://api.github.com/repos/albert-kozera/hit-macros/c
 zapis               PUT  https://api.github.com/repos/albert-kozera/hit-macros/contents/measurements.json
 ```
 
-| Operacja | Co wysyła |
-|----------|-----------|
-| Zmiana komórki | cały plik z podmienionym wierszem, commit `Update measurements: <osoba> week <n>` |
-| ＋ Dodaj tydzień | cały plik z dopisanym wierszem, commit `Add measurements: …` |
-| ✕ | cały plik bez wiersza, commit `Delete measurements: …` |
+| Operation | What it sends |
+|-----------|---------------|
+| Cell edit | the whole file with the row replaced, commit `Update measurements: <osoba> week <n>` |
+| ＋ Dodaj tydzień | the whole file with the row appended, commit `Add measurements: …` |
+| ✕ | the whole file without the row, commit `Delete measurements: …` |
 
-Zapisujemy cały plik, bo ma kilka kilobajtów — a każda zmiana zostaje osobno w historii repo.
-Przekazywane `sha` działa jak blokada: jeśli ktoś zapisał w międzyczasie, GitHub odmówi (409)
-i **nic nie nadpiszemy**, tylko dostaniesz komunikat, żeby odświeżyć.
+We save the whole file, because it is a few kilobytes — and each change stays separately in the repo
+history. The `sha` that is passed acts as a lock: if someone saved in the meantime, GitHub refuses
+(409) and **we overwrite nothing**; you just get a message to refresh.
 
-Pages cache'uje pliki przez ~10 minut, więc bez tokenu odczyt może być chwilę stary — dla
-podglądu to bez znaczenia, a **↻ Odśwież** z tokenem zawsze czyta prosto z API.
+Pages caches files for ~10 minutes, so reading without a token may be slightly stale — for a preview
+that does not matter, and **↻ Odśwież** with a token always reads straight from the API.
 
-Gdy nie ma internetu, zakładka Cele pokazuje komunikat zamiast się wysypać. Reszta aplikacji —
-Posiłki, AI, gra — działa wtedy normalnie.
+When there is no internet, the Cele tab shows a message instead of breaking. The rest of the app —
+Posiłki, AI, the game — works normally then.

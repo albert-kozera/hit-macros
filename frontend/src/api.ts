@@ -1,4 +1,4 @@
-// Cienka warstwa nad fetch. Token JWT trzymany w localStorage (try/catch: przeglądarka może blokować).
+// Thin layer over fetch. JWT token kept in localStorage (try/catch: the browser may block it).
 const TOKEN_KEY = 'duommy-token';
 
 export function getToken(): string | null {
@@ -14,15 +14,18 @@ export function setToken(token: string | null): void {
     if (token) localStorage.setItem(TOKEN_KEY, token);
     else localStorage.removeItem(TOKEN_KEY);
   } catch {
-    /* brak storage: sesja trwa do odświeżenia */
+    /* no storage: the session lasts until refresh */
   }
 }
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Stable English identifier from the API, e.g. INVITE_EXPIRED. Empty if unknown. */
+  code: string;
+  constructor(status: number, code: string, message: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -38,21 +41,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) {
-    const message: string = data?.message ?? fallbackMessage(res.status);
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, data?.code ?? '', data?.message ?? `HTTP ${res.status}`);
   }
   return data as T;
 }
 
-function fallbackMessage(status: number): string {
-  if (status === 401) return 'Sesja wygasła. Zaloguj się ponownie.';
-  if (status === 403) return 'Brak dostępu.';
-  if (status === 404) return 'Nie znaleziono.';
-  if (status === 409) return 'Konflikt danych.';
-  return 'Coś poszło nie tak. Spróbuj ponownie.';
-}
 
-export function errorText(e: unknown): string {
-  if (e instanceof ApiError) return e.message;
-  return 'Brak połączenia z serwerem.';
-}

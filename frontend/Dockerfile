@@ -1,4 +1,4 @@
-# Build frontendu w kontenerze (Node nie jest potrzebny na hoście), potem sam Nginx ze statycznymi plikami.
+# Build the frontend in a container (Node is not needed on the host), then plain Nginx serving the static files.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

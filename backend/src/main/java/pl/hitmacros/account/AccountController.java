@@ -1,5 +1,6 @@
 package pl.hitmacros.account;
 
+import pl.hitmacros.web.ApiException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
@@ -112,7 +112,7 @@ public class AccountController {
     public List<AdminUser> users(@AuthenticationPrincipal Jwt jwt) {
         UserAccount me = currentUser.account(jwt);
         if (!"ADMIN".equals(me.getRole())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrators only");
+            throw new ApiException(HttpStatus.FORBIDDEN, "ADMIN_ONLY", "Administrators only");
         }
         return users.findAllByOrderByEmailAsc().stream()
                 .map(u -> new AdminUser(u.getId(), u.getEmail(), u.getDisplayName(), u.getRole(), u.getPersonId()))

@@ -2,8 +2,8 @@
         let currentDay = 1;
         let currentMultiplier = 1;
         const weights = { Oliwia: 67, Albert: 108 };
-        // Znaczek przy dniu w sidebarze: ✅ gotowy, ❌ pusty (brak posiłków),
-        // ❓ do sprawdzenia (treść jest, ale wymaga weryfikacji), ⚠️ pozostałe.
+        // Status mark next to a day in the sidebar: ✅ ready, ❌ empty (no meals),
+        // ❓ needs checking (content exists but must be verified), ⚠️ everything else.
         const COMPLETE_DAYS = [1, 2, 3, 5, 6, 7, 9, 10, 11, 12];
         const EMPTY_DAYS = [];
         const QUESTION_DAYS = [];
@@ -15,8 +15,8 @@
             return '⚠️';
         }
 
-        // Odczyt i zapis localStorage zawsze w try/catch — file:// potrafi go
-        // zablokować, a brak zapisu nie może wywalić nawigacji ani listy zakupów.
+        // localStorage reads and writes are always wrapped in try/catch: file:// may block
+        // it, and a failed write must not break navigation or the shopping list.
         function storeGet(key) {
             try { return localStorage.getItem(key); } catch (e) { return null; }
         }
@@ -25,8 +25,8 @@
             try { localStorage.setItem(key, value); } catch (e) {}
         }
 
-        // Klucze stanu UI. Motyw (hit-macros-theme) i widok pomiarów
-        // (hit-macros-meas-view) mają własne, zapisywane tam, gdzie się zmieniają.
+        // UI state keys. Theme (hit-macros-theme) and measurements view
+        // (hit-macros-meas-view) have their own keys, saved where they change.
         const UI_DAY_KEY = 'hit-macros-day';
         const UI_TAB_KEY = 'hit-macros-tab';
         const UI_TABS = ['meals', 'cele', 'ai', 'calc', 'burn'];
@@ -124,9 +124,9 @@
             container.innerHTML = html;
         }
 
-        // Odhaczone pozycje listy zakupów trzymamy per dzień i per nazwa produktu.
-        // Nie per gramatura i nie per mnożnik: przełączenie „Zakupy na: 7 dni"
-        // przelicza ilości, ale pozycja zostaje tą samą rzeczą do kupienia.
+        // Checked shopping list items are kept per day and per product name.
+        // Not per amount and not per multiplier: switching „Zakupy na: 7 dni"
+        // recalculates quantities, but the item stays the same thing to buy.
         const SHOP_CHECKED_KEY = 'hit-macros-shopping-checked';
 
         function readCheckedMap() {
@@ -152,9 +152,9 @@
             writeChecked(currentDay, next);
         }
 
-        // Zerowanie odhaczeń dotyczy tylko oglądanego dnia — to jego listę widzi
-        // użytkownik, więc kasowanie przy okazji postępu z pozostałych dni byłoby
-        // niespodzianką w środku sklepu. Pytamy, bo klik da się zrobić przez przypadek.
+        // Clearing checks applies only to the day being viewed — that is the list the
+        // user sees, so wiping progress from other days as a side effect would be
+        // an unpleasant surprise in the middle of the store. We ask, because a click can happen by accident.
         function resetShopChecks() {
             if (!readChecked(currentDay).length) return;
             if (!confirm('Wyczyścić odhaczenia na liście zakupów dla dnia ' + currentDay + '?')) return;
@@ -162,17 +162,17 @@
             renderShoppingList();
         }
 
-        // Produkt wypadł z dnia (np. po zmianie przepisu) — jego odhaczenie musi
-        // wypaść razem z nim, inaczej wróciłoby przy następnej edycji planu.
+        // A product dropped out of the day (e.g. after a recipe change) — its check must
+        // be dropped with it, otherwise it would come back on the next plan edit.
         function pruneChecked(day, names) {
             const saved = readChecked(day);
             const kept = saved.filter(n => names.includes(n));
             if (kept.length !== saved.length) writeChecked(day, kept);
         }
 
-        // Nazwa produktu jedzie do atrybutu data-name, więc nie może rozsadzić
-        // cudzysłowu. Komplet nazw ich nie ma, ale taniej zaszyć to tutaj niż
-        // potem szukać, czemu jeden produkt gubi odhaczenie.
+        // The product name goes into the data-name attribute, so it must not break
+        // the quotes. The name set doesn't contain them, but it's cheaper to handle it here than
+        // later hunt down why one product loses its check.
         function escapeAttr(text) {
             return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
         }
@@ -195,15 +195,15 @@
                 totals[m.product].amount += m.amount;
             });
 
-            // Ekstra na listę zakupów wg dnia (nie wpływają na makro diety).
-            // Dzień 2: składniki na domowe ciasto do pizzy. Przepis wyjściowy (woda 380 g,
+            // Extras for the shopping list by day (they do not affect the diet macros).
+            // Day 2: ingredients for homemade pizza dough. Original recipe (woda 380 g,
             // drożdże świeże 40 g, cukier 2 łyżeczki, mąka typ 450 700 g, olej rzepakowy 40 g,
-            // sól 1 łyżeczka) daje 1160 g ciasta. Plan zjada 498 g (177 g Oliwia + 321 g Albert),
-            // więc każdy składnik jest przeskalowany x0,43. Prefiks [ciasto na pizzę] odróżnia
-            // je na liście (prefiks, nie sufiks - dzięki temu wszystkie stoją równo w kolumnie).
-            // Woda, cukier i sól też tu są (w domu zwykle są, ale user chce mieć pełny wykaz
-            // składników ciasta na liście). Kolejność jak w przepisie.
-            // Ukrywamy gotowe ciasto - user piecze własne (składniki są wyżej).
+            // sól 1 łyżeczka) yields 1160 g of dough. The plan eats 498 g (177 g Oliwia + 321 g Albert),
+            // so each ingredient is scaled by x0,43. The prefix [ciasto na pizzę] tells
+            // them apart on the list (prefix, not suffix — this keeps them all aligned in a column).
+            // Water, sugar and salt are listed too (usually at home anyway, but the user wants the full list
+            // of dough ingredients on the list). Order as in the recipe.
+            // We hide the ready-made dough — the user bakes their own (ingredients are above).
             const SHOPPING_EXTRAS = {
                 2: {
                     add: [
@@ -250,10 +250,10 @@
                 grid.appendChild(box);
             }
 
-            // Jeden delegowany listener na siatkę zamiast onclick w każdej pozycji:
-            // nazwy produktów mają spacje, nawiasy i polskie znaki, więc wpisywanie
-            // ich w atrybut onclick to proszenie się o kłopoty. Przypisanie, nie
-            // addEventListener — kolejne przerysowania nie mnożą handlerów.
+            // One delegated listener on the grid instead of onclick on each item:
+            // product names contain spaces, brackets and Polish characters, so putting
+            // them in an onclick attribute asks for trouble. Assignment, not
+            // addEventListener — repeated re-renders do not multiply handlers.
             grid.onchange = (e) => {
                 const item = e.target.closest('.shop-check');
                 if (item) toggleShopItem(item.dataset.name, item.checked);
@@ -265,14 +265,14 @@
             return categoriesDB[prod] || "Inne";
         }
 
-        // Dni biorą się z tytułów, nie z mealsDB — dzień bez wierszy w mealsCSV
-        // (np. dopiero projektowany) ma się pokazać na liście i mieć pustą treść.
+        // Days come from titles, not from mealsDB — a day without rows in mealsCSV
+        // (e.g. not yet designed) should still show in the list and have empty content.
         function getDays() {
             return Object.keys(titles).map(Number).sort((a, b) => a - b);
         }
 
-        // Dzień i zakładka wracają po odświeżeniu. Bez tego każdy reload — także
-        // „odśwież, bo dopisuję zakupy" na telefonie — zrzucał na dzień 1.
+        // The day and tab survive a refresh. Without this every reload — including
+        // "refresh because I'm adding to the shopping list" on a phone — would drop back to day 1.
         function readSavedDay() {
             const saved = Number(storeGet(UI_DAY_KEY));
             return getDays().includes(saved) ? saved : 1;
@@ -283,9 +283,9 @@
             return UI_TABS.includes(saved) ? saved : 'meals';
         }
 
-        // Domyślna wartość direction to null, a nie 'none' — dzięki temu 'none'
-        // można podać jawnie (start strony) i wyłączyć animację wejścia dnia,
-        // której nie ma czego udawać, skoro nikt nigdzie nie nawigował.
+        // The default value of direction is null, not 'none' — this way 'none'
+        // can be passed explicitly (page start) to disable the day entry animation,
+        // which has nothing to fake, since nobody navigated anywhere.
         function switchDay(dayNum, direction = null) {
             if (!getDays().includes(dayNum)) return;
 
@@ -309,9 +309,9 @@
             storeSet(UI_TAB_KEY, name);
             document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === 'tab-' + name));
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.id === 'tab-btn-' + name));
-            // Pomiary ciągniemy z backendu dopiero przy pierwszym wejściu w zakładkę.
-            // Kto nigdy jej nie otworzy, nie płaci za nieudany request przy starcie —
-            // a apka poza zakładką Cele działa przecież bez serwera.
+            // Measurements are fetched only on the first visit to the tab.
+            // Whoever never opens it does not pay for a failed request at startup —
+            // the app outside the Cele tab works without a server anyway.
             if (name === 'cele' && !measurementsRequested) {
                 measurementsRequested = true;
                 loadMeasurements();
@@ -323,7 +323,7 @@
             const open = sidebar.classList.toggle('open');
             document.getElementById('sidebar-backdrop').classList.toggle('open', open);
             document.getElementById('sidebar-toggle').setAttribute('aria-expanded', open);
-            // Pod otwartą nakładką strona nie przewija się pod palcem.
+            // While the overlay is open the page does not scroll under the finger.
             document.body.classList.toggle('sidebar-open', open);
         }
 
@@ -411,7 +411,7 @@
         function toggleTheme() {
             const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
             applyTheme(next);
-            // file:// potrafi blokować localStorage — brak zapisu nie może wywalić przełącznika.
+            // file:// may block localStorage — a failed write must not break the toggle.
             try { localStorage.setItem('hit-macros-theme', next); } catch (e) {}
         }
 
@@ -542,38 +542,38 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
         }
 
         /* ============================================================
-           Pomiary tygodniowe (zakładka Cele)
+           Weekly measurements (Cele tab)
 
-           Jedyne miejsce w apce, które gada z siecią. Reszta — łącznie
-           z otwieraniem pliku z dysku (file://) — działa bez niej.
+           Only place in the app that talks to the network. Everything else — including
+           with opening the file from disk (file://) — works without it.
 
-           Dane leżą w measurements.json w repo na GitHubie, a nie na Twoim
-           dysku: Pages serwuje ten plik, więc strona pokazuje ostatni zapis
-           nawet przy wyłączonym komputerze. Zapis idzie przez GitHub
-           Contents API i wymaga tokenu, który siedzi wyłącznie w localStorage
-           przeglądarki — nigdy w repo, kodzie ani adresie URL. Bez tokenu
-           zakładka Cele jest tylko do odczytu.
+           Data lives in measurements.json in the repo on GitHub, not on your
+           disk: Pages serves this file, so the page shows the last save
+           even with the computer switched off. Saving goes through the GitHub
+           Contents API and requires a token that lives only in localStorage
+           of the browser — never in the repo, code, or URL. Without a token
+           the Cele tab is read-only.
            ============================================================ */
 
         const MEAS_REPO = 'albert-kozera/hit-macros';
         const MEAS_BRANCH = 'main';
         const MEAS_FILE = 'measurements.json';
         const MEAS_API_URL = 'https://api.github.com/repos/' + MEAS_REPO + '/contents/' + MEAS_FILE;
-        // Odczyt dla kogoś bez tokenu: CDN Pages, bez limitu API i bez cudzych poświadczeń.
-        // Pages cache'uje przez Fastly (max-age=600), więc plik bywa do ~10 min stary —
-        // dlatego z tokenem czytamy z API, a nie stąd.
+        // Reading without a token: Pages CDN, no API rate limit and no one else's credentials.
+        // Pages caches via Fastly (max-age=600), so the file can be up to ~10 min old —
+        // that is why with a token we read from the API instead.
         const MEAS_READ_URL = 'https://albert-kozera.github.io/hit-macros/' + MEAS_FILE;
         const MEAS_TOKEN_KEY = 'hit-macros-gh-token';
 
-        // Kolejność kolumn tabeli. Biceps trzymamy w bazie jako dwa pola (lewa/prawa),
-        // ale pokazujemy w jednej komórce jako "32 L, 31 P" — tak jak było dotąd.
+        // Table column order. Biceps is kept in the database as two fields (left/right),
+        // but shown in one cell as "32 L, 31 P" — as it always was.
         const MEAS_FIELDS = [
             ['weight'], ['waist'], ['belly'], ['thigh'], ['chest'],
             ['bicepsL', 'bicepsP']
         ];
 
-        // Co trafia na wykresy — jeden kafel na metrykę. Biceps ma dwie serie (L/P),
-        // reszta po jednej. Ta kolejność wyznacza kolejność kafli.
+        // What goes into the charts — one tile per metric. Biceps has two series (L/P),
+        // the rest one each. This order determines the order of the tiles.
         const MEAS_METRICS = [
             { title: 'Waga', unit: 'kg', series: [['weight', 'Waga']] },
             { title: 'Talia', unit: 'cm', series: [['waist', 'Talia']] },
@@ -589,13 +589,13 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
         let measurementsRequested = false;
         let measurementsStatusTimer = null;
 
-        /* --- Token GitHuba (trzymany wyłącznie w tej przeglądarce) --- */
+        /* --- GitHub token (kept only in this browser) --- */
 
         function readMeasToken() {
             try {
                 return localStorage.getItem(MEAS_TOKEN_KEY) || '';
             } catch (e) {
-                return '';   // file:// potrafi zablokować localStorage
+                return '';   // file:// may block localStorage
             }
         }
 
@@ -613,8 +613,8 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             return readMeasToken() !== '';
         }
 
-        /* GitHub oddaje treść pliku w base64. Kodujemy przez TextEncoder/TextDecoder,
-           bo samo btoa/atob rozsypuje się na znakach spoza ASCII. */
+        /* GitHub returns file content as base64. We encode via TextEncoder/TextDecoder,
+           because plain btoa/atob breaks on non-ASCII characters. */
         function b64encode(text) {
             let binary = '';
             new TextEncoder().encode(text).forEach(byte => { binary += String.fromCharCode(byte); });
@@ -626,7 +626,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             return new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0)));
         }
 
-        /** Jedno żądanie do Contents API. Tłumaczy kody GitHuba na komunikaty dla człowieka. */
+        /** One request to the Contents API. Translates GitHub error codes into human-readable messages. */
         async function ghRequest(method, body) {
             const options = {
                 method: method,
@@ -658,7 +658,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             return payload;
         }
 
-        /** Czyta cały plik. Zwraca { sha, rows } — sha jest potrzebne do zapisu. */
+        /** Reads the whole file. Returns { sha, rows } — sha is needed for saving. */
         async function readMeasFile() {
             const payload = await ghRequest('GET');
             let parsed;
@@ -671,10 +671,10 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
         }
 
         /**
-         * Zapisuje całą tablicę jednym commitem. Plik ma kilka kilobajtów, więc nie ma
-         * po co bawić się w częściowe zapisy, a każda zmiana zostaje w historii repo.
-         * Przekazane sha działa jak blokada: jeśli ktoś zapisał w międzyczasie, GitHub
-         * odmówi i niczego nie nadpiszemy.
+         Saves the whole array in one commit. The file is a few kilobytes, so there is no
+         point in partial saves, and every change stays in the repo history.
+         The passed sha acts as a lock: if someone saved in the meantime, GitHub
+         refuses and we overwrite nothing.
          */
         async function writeMeasFile(sha, rows, message) {
             await ghRequest('PUT', {
@@ -685,14 +685,14 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             });
         }
 
-        /* --- Przełącznik wykresy / tabela (zakładka Cele) --- */
+        /* --- Charts / table toggle (Cele tab) --- */
 
-        /** Domyślnie wykresy; zapisany wybór wygrywa nad domyślnym. */
+        /** Charts by default; a saved choice overrides the default. */
         function readMeasView() {
             try {
                 return localStorage.getItem(MEAS_VIEW_KEY) === 'table' ? 'table' : 'charts';
             } catch (e) {
-                return 'charts';   // file:// potrafi zablokować localStorage
+                return 'charts';   // file:// may block localStorage
             }
         }
 
@@ -702,7 +702,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             const charts = view !== 'table';
             container.dataset.view = charts ? 'charts' : 'table';
             const button = document.getElementById('meas-view-btn');
-            // Etykieta mówi, co się stanie po kliknięciu — nie w jakim widoku jesteśmy.
+            // The label says what happens on click — not which view we are in.
             if (button) button.textContent = charts ? '📋 Tabelka' : '📈 Wykresy';
             try { localStorage.setItem(MEAS_VIEW_KEY, charts ? 'charts' : 'table'); } catch (e) {}
         }
@@ -713,16 +713,16 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             applyMeasView(current === 'table' ? 'charts' : 'table');
         }
 
-        /* --- Wykresy: inline SVG sklejane stringiem, bez żadnej biblioteki --- */
+        /* --- Charts: inline SVG built as a string, no library --- */
 
-        // Współrzędne w viewBox; SVG skaluje się przez CSS, więc te liczby są umowne.
+        // Coordinates in the viewBox; SVG scales via CSS, so these numbers are nominal.
         const MEAS_CHART = { w: 220, h: 96, padL: 36, padR: 12, padT: 10, padB: 20 };
 
         /**
-         * Zbiera zmierzone punkty serii w kolejności tygodni. Brak pomiaru po prostu
-         * wypada — nigdy nie liczy się jako zero. Linia idzie przez wszystkie punkty,
-         * także gdy między nimi są przeskoczone tygodnie: talia mierzona tylko w 1.
-         * i 4. tygodniu dałaby bez tego dwie samotne kropki i zero trendu.
+         Collects the measured points of a series in week order. A missing measurement simply
+         is skipped — it never counts as zero. The line runs through all points,
+         including when weeks are skipped between them: a waist measured only in week 1
+         and week 4 would otherwise give two lonely dots and no trend.
          */
         function measPoints(rows, field) {
             return rows
@@ -745,15 +745,15 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             const minWeek = Math.min.apply(null, weeks);
             const maxWeek = Math.max.apply(null, weeks);
 
-            // Skala: lo/hi to zakres z marginesem (żeby linia nie kleiła się do krawędzi),
-            // a siatkę i podpisy rysujemy na prawdziwych skrajnych wartościach — inaczej
-            // osie pokazywałyby zaokrąglone liczby, których w danych nie ma.
+            // Scale: lo/hi is the range with a margin (so the line does not stick to the edges),
+            // but grid lines and labels are drawn at the real extreme values — otherwise
+            // the axes would show rounded numbers that are not in the data.
             const dataMin = Math.min.apply(null, values);
             const dataMax = Math.max.apply(null, values);
             let lo = dataMin;
             let hi = dataMax;
             if (hi - lo < 0.5) {
-                lo = dataMin - 1;                 // jeden pomiar albo płaska linia
+                lo = dataMin - 1;                 // one measurement or a flat line
                 hi = dataMax + 1;
             } else {
                 const margin = (hi - lo) * 0.15;
@@ -828,14 +828,14 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
                     ? '<div class="meas-chart-empty">Brak pomiarów — dodaj pierwszy tydzień.</div>'
                     : MEAS_METRICS.map(metric => buildChartCard(rows, metric, person)).join('');
             });
-            renderSummary();   // podsumowanie zawsze zgodne z tabelą i wykresami
+            renderSummary();   // summary always matches the table and charts
         }
 
-        // Cele wagi w kg — zapisane tu, bo to jedyne miejsce, gdzie liczymy postęp.
+        // Weight goals in kg — kept here because this is the only place where progress is computed.
         const WEIGHT_GOALS = { Oliwia: 60, Albert: 100 };
 
-        // Liczy postęp z pomiarów wagi: od pierwszego do ostatniego tygodnia z wagą.
-        // Tempo i szacunek idą z tego samego zakresu, więc są spójne z tym, co widać w tabeli.
+        // Computes progress from weight measurements: from the first to the last week with a weight.
+        // Pace and estimate use the same range, so they are consistent with what the table shows.
         function summarizeWeight(person) {
             const rows = measurementsDB
                 .filter(m => m.person === person && !isEmptyValue(m.weight))
@@ -909,7 +909,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             showMeasurementsStatus('Wczytywanie…', 'info');
             try {
                 if (measCanEdit()) {
-                    // Z tokenem czytamy z API: dane są zawsze świeże i tak potrzebujemy sha.
+                    // With a token we read from the API: data is always fresh and we need the sha anyway.
                     measurementsDB = (await readMeasFile()).rows;
                 } else {
                     const response = await fetch(MEAS_READ_URL, { cache: 'no-cache' });
@@ -929,8 +929,8 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
         }
 
         function renderMeasurements() {
-            // Bez tokenu nie ma czym pisać, więc komórki nie dostają ani onclick,
-            // ani kursora, a ✕ znika. Reszta tabeli wygląda tak samo.
+            // Without a token there is nothing to write with, so cells get neither onclick,
+            // nor a cursor, and ✕ disappears. The rest of the table looks the same.
             const editable = measCanEdit();
 
             ['Oliwia', 'Albert'].forEach(person => {
@@ -946,7 +946,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
                 tbody.innerHTML = rows.map(row => {
                     const cells = MEAS_FIELDS.map(fields => {
                         const empty = fields.every(field => isEmptyValue(row[field]));
-                        // Komórka z dwoma polami (biceps) nie może się łamać w środku "32 L, 31 P".
+                        // A cell with two fields (biceps) must not break inside "32 L, 31 P".
                         const wide = fields.length > 1 ? ' meas-cell-wide' : '';
                         const edit = editable
                             ? ` title="Kliknij, żeby edytować"` +
@@ -964,7 +964,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
                     return `<tr><td class="meas-week">${row.week}</td>${cells}${remove}</tr>`;
                 }).join('');
             });
-            renderCharts();   // tabele i wykresy zawsze pokazują ten sam stan
+            renderCharts();   // tables and charts always show the same state
         }
 
         function renderMeasurementsError() {
@@ -976,20 +976,20 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             });
         }
 
-        /** Podmienia komórkę na pola edycji. fields to np. ['weight'] albo ['bicepsL','bicepsP']. */
+        /** Replaces the cell with edit fields. fields is e.g. ['weight'] or ['bicepsL','bicepsP']. */
         function startEditCell(td, id, fields) {
-            if (!measCanEdit()) return;   // bez tokenu komórka nie ma nawet onclick
+            if (!measCanEdit()) return;   // without a token the cell does not even have onclick
             if (td.querySelector('input')) return;
             const row = measurementsDB.find(m => m.id === id);
             if (!row) return;
 
             td.dataset.fields = JSON.stringify(fields);
-            // focusout zamiast blur: blur nie bąbelkuje, a my chcemy złapać wyjście fokusu
-            // z całej komórki — inaczej przejście L → P zapisywałoby w połowie edycji.
+            // focusout instead of blur: blur does not bubble, and we want to catch focus leaving
+            // the whole cell — otherwise moving L → P would save mid-edit.
             td.setAttribute('onfocusout', `handleMeasFocusOut(event, this, ${id})`);
             td.classList.remove('no-data');
-            // Przy dwóch polach (biceps) oznaczamy je placeholderem, nie osobnym <span>:
-            // placeholder siedzi w polu i nie rozpycha komórki, a komórka jest wąska.
+            // With two fields (biceps) we mark them with a placeholder, not a separate <span>:
+            // the placeholder sits inside the field and does not stretch the cell, which is narrow.
             const multi = fields.length > 1;
             td.innerHTML = fields.map((field, index) => {
                 const placeholder = multi ? ` placeholder="${index === 0 ? 'L' : 'P'}"` : '';
@@ -1016,12 +1016,12 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
         }
 
         function handleMeasFocusOut(event, td, id) {
-            if (td.contains(event.relatedTarget)) return;   // fokus został w tej samej komórce
+            if (td.contains(event.relatedTarget)) return;   // focus stayed in the same cell
             commitEditCell(td, id);
         }
 
         function commitEditCell(td, id) {
-            if (td.dataset.committed) return;   // dwa pola = dwa focusouty, zapisujemy raz
+            if (td.dataset.committed) return;   // two fields = two focusouts, we save once
             td.dataset.committed = '1';
 
             const row = measurementsDB.find(m => m.id === id);
@@ -1046,7 +1046,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             }
 
             if (!fields.some(field => updated[field] !== row[field])) {
-                renderMeasCell(td, row, fields);   // nic się nie zmieniło, nie ma po co pytać serwera
+                renderMeasCell(td, row, fields);   // nothing changed, no need to ask the server
                 return;
             }
             saveMeasurement(updated, td, fields);
@@ -1066,21 +1066,21 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
                 const local = measurementsDB.findIndex(m => m.id === updated.id);
                 if (local !== -1) measurementsDB[local] = updated;
                 renderMeasCell(td, updated, fields);
-                // Wykresy są w osobnym poddrzewie DOM, więc ich przerysowanie nie zjada
-                // kliknięcia, w które właśnie celuje focusout — w przeciwieństwie do tabeli.
+                // Charts live in a separate DOM subtree, so redrawing them does not eat the
+                // click the focusout is aiming at — unlike the table.
                 renderCharts();
                 showMeasurementsStatus('Zapisano tydzień ' + updated.week + '.', 'ok');
             } catch (e) {
                 showMeasurementsStatus('Nie udało się zapisać: ' + e.message, 'error');
                 const row = measurementsDB.find(m => m.id === updated.id);
-                if (row) renderMeasCell(td, row, fields);   // cofnij do stanu z pliku
+                if (row) renderMeasCell(td, row, fields);   // revert to the state from the file
             }
         }
 
         /**
-         * Odrysowuje pojedynczą komórkę po edycji. Celowo nie renderujemy całej tabeli:
-         * focusout leci w trakcie kliknięcia, a podmiana DOM w tym momencie zjadłaby
-         * klik w przycisk, w który właśnie celował użytkownik.
+         Redraws a single cell after editing. Deliberately we do not re-render the whole table:
+         focusout fires during a click, and replacing the DOM at that moment would swallow
+         the click on the button the user was aiming at.
          */
         function renderMeasCell(td, row, fields) {
             delete td.dataset.fields;
@@ -1100,7 +1100,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
                 const week = weeks.length ? Math.max.apply(null, weeks) + 1 : 1;
                 const ids = file.rows.map(m => m.id || 0);
                 const row = { id: (ids.length ? Math.max.apply(null, ids) : 0) + 1, person: person, week: week };
-                // Wszystkie metryki jawnie jako null, żeby wiersz w pliku miał komplet pól.
+                // All metrics explicitly null, so the row in the file has a complete set of fields.
                 MEAS_FIELDS.forEach(group => group.forEach(field => { row[field] = null; }));
 
                 file.rows.push(row);
@@ -1134,7 +1134,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             }
         }
 
-        /** Puste pole = brak pomiaru (null). undefined = wpisana bzdura, nie zapisujemy. */
+        /** Empty field = no measurement (null). undefined = typed nonsense, we don't save it. */
         function parseMeasValue(text) {
             const trimmed = (text || '').trim();
             if (trimmed === '') return null;
@@ -1153,7 +1153,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             return value.toLocaleString('pl-PL', { maximumFractionDigits: 1 });
         }
 
-        /** Biceps sklejamy z dwóch pól w jedną komórkę, żeby zachować stary zapis. */
+        /** Biceps is joined from two fields into one cell to keep the old format. */
         function cellText(row, fields) {
             const values = fields.map(field => row[field]);
             if (values.every(isEmptyValue)) return '—';
@@ -1167,11 +1167,11 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             return '[' + fields.map(field => "'" + field + "'").join(', ') + ']';
         }
 
-        /* --- Token: łączenie, rozłączanie i stan tylko-do-odczytu --- */
+        /* --- Token: connecting, disconnecting and the read-only state --- */
 
         /**
-         * Bez tokenu zakładka Cele jest podglądem: chowamy wszystko, co pisze,
-         * i pokazujemy zdanie, jak odblokować edycję.
+         Without a token the Cele tab is a preview: we hide everything that writes,
+         and show a sentence on how to unlock editing.
          */
         function applyMeasReadOnly() {
             const editable = measCanEdit();
@@ -1209,7 +1209,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             const row = document.getElementById('meas-token-row');
             if (row) row.hidden = true;
             applyMeasReadOnly();
-            loadMeasurements();   // z tokenem czytamy już z API, nie z CDN
+            loadMeasurements();   // with a token we read from the API, not the CDN
         }
 
         function onMeasTokenKey(event) {
@@ -1237,13 +1237,13 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             }
         }
 
-        // Kalkulator wydajności: masa przed obróbką (gotowanie, pieczenie itp.) i po niej.
-        // Liczy na bieżąco; nic nie zapisuje. Podział porcji między osoby to osobna funkcja.
+        // Yield calculator: mass before processing (cooking, baking, etc.) and after.
+        // Computes live; saves nothing. Splitting portions between people is a separate function.
         function formatNum(value) {
             return value.toLocaleString('pl-PL', { maximumFractionDigits: 1 });
         }
 
-        // Dzieli masę po obróbce proporcjonalnie do tego, ile kto miał przed obróbką.
+        // Splits the post-processing mass in proportion to how much each person had before processing.
         function updateYield() {
             const rawAlbert = parseFloat(document.getElementById('calc-raw-albert').value);
             const rawOliwia = parseFloat(document.getElementById('calc-raw-oliwia').value);
@@ -1260,7 +1260,7 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
             const yieldPct = cooked / raw * 100;
             const diff = raw - cooked;
             const diffPct = Math.abs(diff) / raw * 100;
-            // Makaron czy ryż po obróbce biorą wodę, więc wynik może być większy niż wejściowa masa.
+            // Pasta or rice absorb water after cooking, so the result can be larger than the input mass.
             const changeRow = diff >= 0
                 ? `<div class="calc-row"><span>Strata wagi</span><b>${formatNum(diff)} g (${formatNum(diffPct)} %)</b></div>`
                 : `<div class="calc-row"><span>Przyrost wagi</span><b>${formatNum(-diff)} g (${formatNum(diffPct)} %)</b></div>`;
@@ -1279,13 +1279,13 @@ OCZEKIWANY FORMAT ODPOWIEDZI:
         }
 
         window.onload = () => {
-            // Motyw ustawia już skrypt w <head>; tu tylko synchronizujemy ikonę przycisku.
+            // The theme is already set by the script in <head>; here we only sync the button icon.
             applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
             applyMeasView(readMeasView());
-            applyMeasReadOnly();   // z tokenem czy bez — decyduje o kontrolkach edycji
-            // Wracamy tam, gdzie użytkownik był — na zapisany dzień i zakładkę.
-            // 'none' jawnie, bo to start strony, a nie nawigacja: bez tego dzień
-            // wjechałby animacją „next", jakby ktoś go właśnie kliknął.
+            applyMeasReadOnly();   // with or without a token — decides the editing controls
+            // Return to where the user was — the saved day and tab.
+            // 'none' explicitly, because this is page start, not navigation: otherwise the day
+            // would slide in with the „next" animation as if someone had just clicked it.
             switchDay(readSavedDay(), 'none');
             switchTab(readSavedTab());
         };

@@ -2,7 +2,7 @@ package pl.hitmacros.measurement;
 
 import java.math.BigDecimal;
 
-/** Same wartości pomiaru bez identyfikatora i osoby/tygodnia. Brak pomiaru = null. */
+/** Plain measurement values, without the id and the person/week. No measurement = null. */
 record MeasurementValues(
         BigDecimal weight,
         BigDecimal waist,

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorText } from '../api';
+import { api } from '../api';
 import { useAuth } from '../auth';
+import { useErrorText, useI18n } from '../i18n';
 import MeasurementChart from '../components/MeasurementChart';
 import { MEASURE_FIELDS, type Measurement } from '../types';
 
@@ -20,6 +21,8 @@ const emptyDraft = (personId: string, week: number): Draft => ({
 
 export default function MeasurementsPage() {
   const { me } = useAuth();
+  const { t } = useI18n();
+  const errorText = useErrorText();
   const ownPersonId = me!.personId;
   const persons = me!.persons;
 
@@ -79,7 +82,7 @@ export default function MeasurementsPage() {
   };
 
   const remove = async (id: number) => {
-    if (!window.confirm('Usunąć ten pomiar?')) return;
+    if (!window.confirm(t('measure.confirmDelete'))) return;
     try {
       await api(`/api/measurements/${id}`, { method: 'DELETE' });
       if (editingId === id) reset();
@@ -94,10 +97,10 @@ export default function MeasurementsPage() {
   return (
     <div className="stack">
       <section className="card">
-        <h2>{editingId === null ? 'Nowy pomiar' : 'Edycja pomiaru'}</h2>
+        <h2>{editingId === null ? t('measure.newTitle') : t('measure.editTitle')}</h2>
         <form className="grid-form" onSubmit={submit}>
           <label>
-            Osoba
+            {t('measure.person')}
             <select
               value={draft.personId}
               onChange={(e) => setDraft((d) => ({ ...d, personId: e.target.value, week: nextWeekFor(e.target.value) }))}
@@ -107,41 +110,41 @@ export default function MeasurementsPage() {
             </select>
           </label>
           <label>
-            Tydzień
+            {t('measure.week')}
             <input type="number" min={1} required value={draft.week} onChange={(e) => setDraft((d) => ({ ...d, week: Number(e.target.value) }))} />
           </label>
           {MEASURE_FIELDS.map((f) => (
             <label key={f.key}>
-              {f.label}
+              {t(f.labelKey)}
               <input inputMode="decimal" value={draft[f.key] ?? ''} onChange={(e) => setNum(f.key, e.target.value)} />
             </label>
           ))}
           <div className="form-actions">
-            {editingId !== null && <button type="button" className="ghost" onClick={reset}>Anuluj</button>}
-            <button className="primary" disabled={busy}>{editingId === null ? 'Dodaj pomiar' : 'Zapisz zmiany'}</button>
+            {editingId !== null && <button type="button" className="ghost" onClick={reset}>{t('measure.cancel')}</button>}
+            <button className="primary" disabled={busy}>{editingId === null ? t('measure.add') : t('measure.save')}</button>
           </div>
         </form>
         {error && <p className="error" role="alert">{error}</p>}
       </section>
 
-      <MeasurementChart rows={rows} field="weight" label="Waga" unit="kg" />
-      <MeasurementChart rows={rows} field="waist" label="Talia" unit="cm" />
+      <MeasurementChart rows={rows} field="weight" titleKey="chart.weight" unit="kg" />
+      <MeasurementChart rows={rows} field="waist" titleKey="chart.waist" unit="cm" />
 
       <section className="card">
-        <h2>Wszystkie pomiary</h2>
+        <h2>{t('measure.allTitle')}</h2>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Osoba</th>
-                <th>Tydz.</th>
-                <th>Waga</th>
-                <th>Talia</th>
-                <th>Brzuch</th>
-                <th>Udo</th>
-                <th>Klatka</th>
-                <th>Biceps L/P</th>
-                <th aria-label="akcje" />
+                <th>{t('measure.col.week')}</th>
+                <th>{t('measure.col.weight')}</th>
+                <th>{t('measure.col.waist')}</th>
+                <th>{t('measure.col.belly')}</th>
+                <th>{t('measure.col.thigh')}</th>
+                <th>{t('measure.col.chest')}</th>
+                <th>{t('measure.col.biceps')}</th>
+                <th aria-label={t('measure.actions')} />
               </tr>
             </thead>
             <tbody>
@@ -156,8 +159,8 @@ export default function MeasurementsPage() {
                   <td>{fmt(m.chest)}</td>
                   <td>{fmt(m.bicepsL)} / {fmt(m.bicepsP)}</td>
                   <td className="row-actions">
-                    <button className="ghost small" onClick={() => startEdit(m)}>Edytuj</button>
-                    <button className="ghost small danger" onClick={() => remove(m.id)}>Usuń</button>
+                    <button className="ghost small" onClick={() => startEdit(m)}>{t('measure.edit')}</button>
+                    <button className="ghost small danger" onClick={() => remove(m.id)}>{t('measure.delete')}</button>
                   </td>
                 </tr>
               ))}

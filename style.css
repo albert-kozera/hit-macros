@@ -1,4 +1,4 @@
-        /* Motyw jasny (domyślny) — wartości kolorów żyją wyłącznie w tych zmiennych. */
+        /* Light theme (default) — color values live only in these variables. */
         :root {
             color-scheme: light;
             --bg: #f4f4f9;
@@ -36,7 +36,7 @@
             --topbar-h: 48px;
         }
 
-        /* Motyw ciemny — nadpisuje tylko paletę, układ zostaje bez zmian. */
+        /* Dark theme — overrides only the palette, the layout stays unchanged. */
         [data-theme="dark"] {
             color-scheme: dark;
             --bg: #12151a;
@@ -83,7 +83,7 @@
             flex-direction: column;
             background-color: var(--bg);
             color: var(--text);
-            /* Motyw nie zależy od animacji przy pierwszym malowaniu. */
+            /* The theme does not depend on animation during the first paint. */
             transition: background-color 0.2s ease, color 0.2s ease;
         }
         h1 {
@@ -93,7 +93,7 @@
             font-size: 1.4em;
         }
 
-        /* Powłoka: sidebar + treść */
+        /* Shell: sidebar + content */
         .layout {
             display: grid;
             grid-template-columns: 280px 1fr;
@@ -105,7 +105,7 @@
             min-width: 0;
         }
 
-        /* Pasek górny: brand + przełącznik motywu (hamburger tylko na wąskich ekranach) */
+        /* Top bar: brand + theme toggle (hamburger only on narrow screens) */
         .topbar {
             display: flex;
             align-items: center;
@@ -154,8 +154,8 @@
             border-color: var(--accent);
         }
 
-        /* Panel boczny - sticky, bez overflow (inaczej obcina dropdown wyszukiwarki).
-           Wysokość ograniczona do widoku, żeby wewnętrzna lista dni miała co przewijać. */
+        /* Sidebar - sticky, no overflow (otherwise it clips the search dropdown).
+           Height limited to the viewport so the inner day list has something to scroll. */
         .sidebar {
             position: sticky;
             top: var(--topbar-h);
@@ -170,8 +170,8 @@
             z-index: 50;
         }
 
-        /* Lista dni ma własny scroll - przewijanie jej nie rusza treści strony
-           (overscroll-behavior: contain blokuje przekazanie gestu dalej). */
+        /* The day list has its own scroll - scrolling it does not move the page content
+           (overscroll-behavior: contain stops the gesture from propagating). */
         .day-list {
             display: flex;
             flex-direction: column;
@@ -225,7 +225,7 @@
             font-weight: bold;
         }
 
-        /* Zakładki */
+        /* Tabs */
         .tabs {
             display: flex;
             gap: 8px;
@@ -261,7 +261,7 @@
         .sidebar-backdrop {
             display: none;
         }
-        /* Nakładka mobilna otwarta - strona pod nią zostaje w miejscu. */
+        /* Mobile overlay open - the page underneath stays in place. */
         body.sidebar-open {
             overflow: hidden;
         }
@@ -314,7 +314,7 @@
             width: 20%;
             background-color: var(--surface);
         }
-        /* Podświetlenie wiersza po wyborze z wyszukiwarki */
+        /* Row highlight after picking a result from search */
         .meal-name.flash {
             background-color: var(--flash);
         }
@@ -335,7 +335,7 @@
             background-color: var(--total-bg) !important;
         }
         .total-row td { border-top: 2px solid var(--accent); }
-        /* Etykieta sumy nie może dziedziczyć zielonego tła .total-row */
+        /* The total label must not inherit the green .total-row background */
         .total-label { background-color: var(--surface); }
 
         .day-section {
@@ -409,8 +409,8 @@
             font-size: 0.9em;
             color: var(--muted);
         }
-        /* Reset odhaczeń siedzi w osobnej linii pod mnożnikiem, a nie w jego rzędzie:
-           ten nie ma flex-wrap i na 360 px jest już ciasny. */
+        /* The checks reset sits on its own line under the multiplier, not in its row:
+           that row has no flex-wrap and is already tight at 360 px. */
         .shop-reset-row {
             display: flex;
             justify-content: center;
@@ -531,16 +531,16 @@
             color: var(--text);
         }
 
-        /* Nagłówek sekcji w zakładce Cele ("Pomiary tygodniowe", "Aktualne makro"). */
+        /* Section heading in the Cele tab ("Pomiary tygodniowe", "Aktualne makro"). */
         .section-heading {
             margin: 30px 0 14px;
             text-align: center;
             color: var(--heading);
             font-size: 1.2em;
         }
-        /* Tabela pomiarów jest własna, więc zeruje globalne style tabeli
-           (min-width, cień) i kolory kolumn nth-child(2)/(3), które pomalowałyby
-           wagę i talię jak szpalty makro Oliwii/Alberta. */
+        /* The measurements table has its own styles, so it resets the global table styles
+           (min-width, shadow) and the nth-child(2)/(3) column colors, which would paint
+           weight and waist like the macro columns of Oliwia/Albert. */
         .measurements-table {
             width: 100%;
             min-width: 0;
@@ -576,7 +576,7 @@
         }
         .measurements-table .no-data { color: var(--muted-2); }
 
-        /* --- Pomiary tygodniowe (zakładka Cele). Dane leżą w measurements.json w repo. --- */
+        /* --- Weekly measurements (Cele tab). Data lives in measurements.json in the repo. --- */
         .meas-toolbar {
             display: flex;
             flex-wrap: wrap;
@@ -615,7 +615,7 @@
         .meas-status.ok { color: var(--accent-strong); }
         .meas-status.error { color: var(--danger); }
 
-        /* Pole tokenu: pokazuje je dopiero przycisk „🔑 Podaj token" (atrybut hidden). */
+        /* Token field: shown only by the „🔑 Podaj token" button (hidden attribute). */
         .meas-token-row {
             display: flex;
             flex-wrap: wrap;
@@ -644,22 +644,22 @@
             color: var(--muted);
         }
 
-        /* Bez tokenu zakładka jest podglądem: komórki nie udają edytowalnych
-           (klasy .readonly nie zakłada sam CSS — ustawia ją applyMeasReadOnly()). */
+        /* Without a token the tab is a preview: cells do not pretend to be editable
+           (CSS alone does not set the .readonly class — applyMeasReadOnly() does). */
         #meas-views.readonly .meas-cell { cursor: default; }
         #meas-views.readonly .meas-cell:hover { background-color: transparent; }
         #meas-views.readonly .meas-btn.add { display: none; }
 
-        /* --- Wykresy pomiarów (domyślny widok zakładki Cele) --- */
+        /* --- Measurement charts (default view of the Cele tab) --- */
 
-        /* Widok przełącza się atrybutem na wspólnym rodzicu — oba bloki są w DOM
-           przez cały czas, CSS tylko chowa ten nieaktywny. */
+        /* The view is switched by an attribute on the common parent — both blocks are in the DOM
+           the whole time, CSS only hides the inactive one. */
         #meas-views[data-view="charts"] .meas-table-view { display: none; }
         #meas-views[data-view="table"] .meas-charts { display: none; }
 
         .meas-charts {
             display: grid;
-            /* minmax(0,1fr), nie 1fr — bez tego SVG z własną szerokością rozpycha kolumnę. */
+            /* minmax(0,1fr), not 1fr — without it an SVG with its own width pushes the column open. */
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
             margin-top: 12px;
@@ -681,8 +681,8 @@
             width: 100%;
             height: auto;
         }
-        /* Kolory wyłącznie przez zmienne — <text>/<line>/<polyline> nie przyjmują
-           var() w atrybutach prezentacji, więc maluje je CSS. */
+        /* Colors only via variables — <text>/<line>/<polyline> do not accept
+           var() in presentation attributes, so CSS paints them. */
         .meas-chart-svg .meas-grid {
             stroke: var(--border);
             stroke-width: 1;
@@ -722,7 +722,7 @@
         .meas-swatch.alt { background-color: var(--blue); }
 
         .meas-chart-empty {
-            grid-column: 1 / -1;   /* komunikat ma zająć cały rząd, nie jedną kratkę */
+            grid-column: 1 / -1;   /* the message must span the whole row, not one cell */
             padding: 24px 8px;
             text-align: center;
             font-size: 0.85em;
@@ -730,16 +730,16 @@
             color: var(--muted-2);
         }
 
-        /* Podbijamy specyficzność ponad `.measurements-table tr:hover td`,
-           które zeruje tło — inaczej podświetlenie edytowalnej komórki nie działa. */
+        /* Raise specificity above `.measurements-table tr:hover td`,
+           which resets the background — otherwise the editable cell highlight doesn't work. */
         .measurements-table .meas-cell { cursor: pointer; }
         .measurements-table .meas-cell:hover { background-color: var(--accent-soft); }
         .measurements-table .meas-cell-wide { white-space: nowrap; }
         .meas-week { font-weight: bold; }
 
         .meas-input {
-            /* border-box jest konieczny: bez niego padding i obramowanie doliczają się
-               do 3.4em i pole rozpycha tabelę tak, że w .table-container wyskakuje suwak. */
+            /* border-box is required: without it padding and border are added
+               to 3.4em and the field stretches the table so a scrollbar pops up in .table-container. */
             box-sizing: border-box;
             width: 3.2em;
             padding: 2px 3px;
@@ -752,8 +752,8 @@
             text-align: center;
         }
         .meas-input:focus { outline: 2px solid var(--accent-soft); }
-        /* Biceps to dwa pola w jednej komórce — muszą być węższe, żeby zmieściły się
-           bez rozepchnięcia tabeli. */
+        /* Biceps is two fields in one cell — they must be narrower to fit
+           without stretching the table. */
         .meas-input.tight { width: 2.6em; margin: 0 1px; }
         .meas-input::placeholder { color: var(--muted-2); }
 
@@ -778,12 +778,12 @@
             font-style: italic;
         }
 
-        /* Gra "Olek 5 Groszy" (zakładka Spalanie kalorii). Cała gra siedzi
-           w iframe, bo jej własne style (html,body{position:fixed;overflow:hidden},
-           pełnoekranowe tło z bitmapą) rozsadziłyby układ aplikacji. */
-        /* Wysokość tak dobrana, żeby na telefonie cała gra mieściła się nad zgięciem:
-           przewijać po niej nie można (gra blokuje touchmove), więc ucięte płótno
-           byłoby nie do zobaczenia. */
+        /* The "Olek 5 Groszy" game (Spalanie kalorii tab). The whole game lives
+           in an iframe, because its own styles (html,body{position:fixed;overflow:hidden},
+           full-screen bitmap background) would break the app layout. */
+        /* Height chosen so that on a phone the whole game fits above the fold:
+           you cannot scroll past it (the game blocks touchmove), so a cut-off canvas
+           would be impossible to see. */
         .game-frame {
             display: block;
             width: 100%;
@@ -800,7 +800,7 @@
             font-size: 0.9em;
         }
 
-        /* Kalkulator wydajności (zakładka Kalkulator). */
+        /* Yield calculator (Kalkulator tab). */
         .calc-hint {
             margin: -6px auto 14px;
             max-width: 480px;
@@ -965,7 +965,7 @@
         .ai-guide .tag-green { color: var(--accent); }
         .ai-guide .tag-blue { color: var(--blue); }
 
-        /* Wyszukiwarka */
+        /* Search */
         .search-container {
             max-width: 100%;
             margin: 0 0 16px 0;
@@ -1023,7 +1023,7 @@
             font-weight: bold;
         }
 
-        /* Mobile: lista dni schowana pod hamburgerem (nakładka) */
+        /* Mobile: day list hidden behind the hamburger (overlay) */
         @media (max-width: 900px) {
             .layout { grid-template-columns: 1fr; }
             .hamburger { display: block; }
@@ -1034,11 +1034,11 @@
                 max-width: 85vw;
                 transform: translateX(-100%);
                 transition: transform 0.25s ease;
-                /* align-self: start z widoku desktopowego sprawia, że fixed panel
-                   nie rozciąga się na wysokość ekranu, tylko na wysokość treści
-                   (lista dni wychodziła poza ekran). auto = brak wyrównywania. */
+                /* align-self: start from the desktop view makes the fixed panel
+                   stretch to the screen height, but to the content height
+                   (the day list went off screen). auto = no alignment. */
                 align-self: auto;
-                /* inset ustala pełną wysokość ekranu; scrolluje tylko lista dni */
+                /* inset sets the full screen height; only the day list scrolls */
                 max-height: none;
                 z-index: 1200;
                 box-shadow: 4px 0 20px rgba(0,0,0,0.15);
@@ -1051,19 +1051,19 @@
                 background: var(--backdrop);
                 z-index: 1100;
             }
-            /* Cała kolumna treści ma dokładnie wysokość ekranu pod paskiem, więc
-               zakładka z grą może się rozciągnąć na to, co zostanie pod zakładkami. */
+            /* The whole content column is exactly the screen height below the bar, so
+               the game tab can stretch over whatever is left below the tabs. */
             .main {
                 padding: 12px;
                 display: flex;
                 flex-direction: column;
-                /* border-box, żeby padding nie dochodził do min-height - bez tego
-                   dokument był 24px wyższy od ekranu i strona się przewijała. */
+                /* border-box, so padding does not add to min-height — without it
+                   the document was 24px taller than the screen and the page scrolled. */
                 box-sizing: border-box;
                 min-height: calc(100vh - var(--topbar-h));
             }
-            /* Gra na telefonie = prawie pełny ekran; nagłówek i podpis znikają,
-               bo przy grze liczy się każde 40px wysokości. */
+            /* Game on a phone = almost full screen; the heading and caption disappear,
+               because every 40px of height matters during the game. */
             #tab-burn.active {
                 display: flex;
                 flex-direction: column;
@@ -1086,13 +1086,13 @@
             th, td { padding: 12px 10px; }
             .shopping-grid { grid-template-columns: 1fr; }
             .search-results { max-height: 220px; }
-            /* Cztery zakładki muszą się zmieścić w jednym rzędzie: każdy zawinięty
-               rząd to ~44px zabrane grze poniżej (zakładka "Spalanie kalorii"). */
+            /* The four tabs must fit in one row: every wrapped row
+               is ~44px taken from the game below (the "Spalanie kalorii" tab). */
             .tabs { gap: 6px; margin-bottom: 10px; }
             .tab-btn { padding: 6px 12px; font-size: 0.9em; }
-            /* Pięć zakładek w jednym rzędzie nie mieści się z podpisami na 360 px:
-               na telefonie zostają same ikony (podpis = aria-label przycisku). */
+            /* Five tabs in one row do not fit with labels at 360 px:
+               on a phone only the icons remain (label = button aria-label). */
             .tab-text { display: none; }
-            /* Na telefonie karta jest wąska — dwa wykresy obok siebie byłyby nieczytelne. */
+            /* On a phone the card is narrow — two charts side by side would be unreadable. */
             .meas-charts { grid-template-columns: minmax(0, 1fr); }
         }

@@ -7,7 +7,7 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import pl.hitmacros.web.ApiException;
 import pl.hitmacros.account.Person;
 import pl.hitmacros.account.PersonRepository;
 
@@ -45,7 +45,7 @@ public class MeasurementService {
     public MeasurementResponse update(long householdId, Long id, MeasurementRequest req) {
         Measurement m = inHousehold(householdId, id);
         if (!m.getPersonId().equals(req.personId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A measurement cannot change its person");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PERSON_CHANGE_FORBIDDEN", "A measurement cannot change its person");
         }
         Person person = personIn(householdId, m.getPersonId());
         if (measurements.existsByPersonIdAndWeekAndIdNot(person.getId(), req.week(), id)) {
@@ -61,12 +61,12 @@ public class MeasurementService {
 
     private Measurement inHousehold(long householdId, Long id) {
         return measurements.findInHousehold(id, householdId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No measurement with id " + id));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEASUREMENT_NOT_FOUND", "No measurement with id " + id));
     }
 
     private Person personIn(long householdId, UUID personId) {
         return persons.findByIdAndHouseholdId(personId, householdId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown person"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PERSON_NOT_FOUND", "Unknown person"));
     }
 
     private Map<UUID, String> namesById(long householdId) {
@@ -74,8 +74,8 @@ public class MeasurementService {
                 .collect(Collectors.toMap(Person::getId, Person::getDisplayName, (a, b) -> a));
     }
 
-    private static ResponseStatusException conflict(Person person, Integer week) {
-        return new ResponseStatusException(HttpStatus.CONFLICT,
+    private static ApiException conflict(Person person, Integer week) {
+        return new ApiException(HttpStatus.CONFLICT, "MEASUREMENT_CONFLICT",
                 "A measurement for " + person.getDisplayName() + ", week " + week + " already exists");
     }
 }

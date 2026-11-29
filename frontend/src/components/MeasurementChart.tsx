@@ -1,9 +1,11 @@
+import { useI18n } from '../i18n';
 import type { Measurement } from '../types';
 
 interface Props {
   rows: Measurement[];
   field: 'weight' | 'waist';
-  label: string;
+  /** Translation key of the chart title, e.g. "chart.weight". */
+  titleKey: string;
   unit: string;
 }
 
@@ -13,7 +15,9 @@ const H = 220;
 const PAD = { top: 16, right: 16, bottom: 28, left: 44 };
 
 /** Line chart as inline SVG. A missing measurement is not zero: the line joins measured points only. */
-export default function MeasurementChart({ rows, field, label, unit }: Props) {
+export default function MeasurementChart({ rows, field, titleKey, unit }: Props) {
+  const { t } = useI18n();
+  const label = t(titleKey);
   const personIds = [...new Set(rows.map((r) => r.personId))];
   const series = personIds.map((personId) => {
     const own = rows.filter((r) => r.personId === personId && r[field] !== null);
@@ -29,7 +33,7 @@ export default function MeasurementChart({ rows, field, label, unit }: Props) {
     return (
       <section className="card">
         <h3>{label}</h3>
-        <p className="muted">Brak danych. Dodaj pierwszy pomiar.</p>
+        <p className="muted">{t('measure.noData')}</p>
       </section>
     );
   }
@@ -72,8 +76,8 @@ export default function MeasurementChart({ rows, field, label, unit }: Props) {
             </text>
           </g>
         ))}
-        <text x={PAD.left} y={H - 6} className="axis">tydz. {minW}</text>
-        <text x={W - PAD.right} y={H - 6} className="axis" textAnchor="end">tydz. {maxW}</text>
+        <text x={PAD.left} y={H - 6} className="axis">{t('chart.weekAxis', { week: minW })}</text>
+        <text x={W - PAD.right} y={H - 6} className="axis" textAnchor="end">{t('chart.weekAxis', { week: maxW })}</text>
         {series.map((s, i) =>
           s.points.length > 1 ? (
             <polyline
@@ -87,7 +91,7 @@ export default function MeasurementChart({ rows, field, label, unit }: Props) {
         {series.flatMap((s, i) =>
           s.points.map((pt) => (
             <circle key={`${s.personId}-${pt.week}`} cx={x(pt.week)} cy={y(pt.value)} r={4} style={{ fill: COLORS[i % COLORS.length] }}>
-              <title>{`${s.name}, tydz. ${pt.week}: ${pt.value} ${unit}`}</title>
+              <title>{t('chart.tooltip', { name: s.name, week: pt.week, value: pt.value, unit })}</title>
             </circle>
           )),
         )}

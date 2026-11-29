@@ -1,8 +1,8 @@
 name: backend-release
 
-# Buduje jar backendu i publikuje go jako GitHub Release.
-# Uruchamia się tylko przy tagu backend-v* (albo ręcznie), nie przy pushu na main,
-# więc zwykłe commity nie tworzą wydań.
+# Builds the backend jar and publishes it as a GitHub Release.
+# Runs only on a backend-v* tag (or manually), not on a push to main,
+# so ordinary commits do not create releases.
 on:
   push:
     tags:

@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import pl.hitmacros.web.ApiException;
 import pl.hitmacros.measurement.MeasurementRepository;
 
 /**
@@ -50,7 +50,7 @@ public class HouseholdService {
     public InviteResponse createInvite(UserAccount me) {
         long householdId = currentUser.person(me).getHouseholdId();
         if (persons.countByHouseholdId(householdId) >= MAX_PERSONS) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This couple is already full");
+            throw new ApiException(HttpStatus.CONFLICT, "COUPLE_FULL", "This couple is already full");
         }
         invites.deleteByHouseholdId(householdId); // the previous code stops working
         String code = randomCode();
@@ -62,22 +62,22 @@ public class HouseholdService {
     /** Moves the caller's person (with its measurements) into the inviter's household. */
     public void join(UserAccount me, String code) {
         HouseholdInvite invite = invites.findById(code.trim().toUpperCase())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown invite code"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "INVITE_NOT_FOUND", "Unknown invite code"));
         if (invite.getExpiresAt().isBefore(Instant.now())) {
             invites.deleteById(invite.getCode());
-            throw new ResponseStatusException(HttpStatus.GONE, "Invite code has expired");
+            throw new ApiException(HttpStatus.GONE, "INVITE_EXPIRED", "Invite code has expired");
         }
         Long target = invite.getHouseholdId();
         Person mine = currentUser.person(me);
         if (target.equals(mine.getHouseholdId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "You are already in this couple");
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_COUPLE", "You are already in this couple");
         }
         if (persons.countByHouseholdId(target) >= MAX_PERSONS) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This couple is already full");
+            throw new ApiException(HttpStatus.CONFLICT, "COUPLE_FULL", "This couple is already full");
         }
         Long old = mine.getHouseholdId();
         if (persons.countByHouseholdId(old) > 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
+            throw new ApiException(HttpStatus.CONFLICT, "HOUSEHOLD_NOT_EMPTY",
                     "Your household has more than one person and cannot be merged");
         }
         mine.moveToHousehold(target);
@@ -100,18 +100,18 @@ public class HouseholdService {
     public void claim(UserAccount me, UUID personId) {
         Person target = persons.findById(personId)
                 .filter(Person::isClaimable)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Nothing to take over"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CLAIM_NOT_AVAILABLE", "Nothing to take over"));
         if (users.findByPersonId(target.getId()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This person already has an account");
+            throw new ApiException(HttpStatus.CONFLICT, "PERSON_HAS_ACCOUNT", "This person already has an account");
         }
         Person mine = currentUser.person(me);
         if (measurements.existsByPersonId(mine.getId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
+            throw new ApiException(HttpStatus.CONFLICT, "OWN_DATA_PRESENT",
                     "Your own person already has measurements; they cannot be dropped");
         }
         Long old = mine.getHouseholdId();
         if (persons.countByHouseholdId(old) > 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
+            throw new ApiException(HttpStatus.CONFLICT, "HOUSEHOLD_NOT_EMPTY",
                     "Your household has more than one person and cannot be merged");
         }
         me.linkPerson(target.getId());

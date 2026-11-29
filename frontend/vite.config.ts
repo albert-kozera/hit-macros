@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// W trybie dev API idzie przez proxy na kontener `api` (bez CORS).
-// Adres backendu w kontenerze: VITE_API_PROXY (domyślnie lokalny kontener api).
+// In dev mode the API goes through a proxy to the `api` container (no CORS).
+// Backend address in the container: VITE_API_PROXY (defaults to the local api container).
 const apiTarget = process.env.VITE_API_PROXY ?? 'http://api:8080';
 
 export default defineConfig({

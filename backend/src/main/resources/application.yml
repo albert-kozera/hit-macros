@@ -24,6 +24,6 @@ spring:
 
 app:
   jwt:
-    # Wymagane (bez wartości domyślnej). Min. 32 znaki; w .env na serwerze.
+    # Required (no default value). Min. 32 characters; in .env on the server.
     secret: ${APP_JWT_SECRET}
     ttl-days: 30

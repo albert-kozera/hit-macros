@@ -1,9 +1,9 @@
-# Backend + PostgreSQL. Uruchomienie na serwerze:
-#   cp .env.example .env   # i ustaw DB_PASSWORD (długie losowe hasło)
+# Backend + PostgreSQL. To run on the server:
+#   cp .env.example .env   # and set DB_PASSWORD (a long random password)
 #   docker compose up -d --build
 #
-# Publikowany jest TYLKO 127.0.0.1:8080 (API). Postgres nie ma portu na zewnątrz.
-# API nie ma jeszcze logowania, więc NIE wystawiamy go w Nginx publicznie.
+# ONLY 127.0.0.1:8080 (API) is published. Postgres has no port exposed externally.
+# The API has no login yet, so we do NOT expose it publicly through Nginx.
 
 services:
   db:
@@ -38,8 +38,8 @@ services:
       - "127.0.0.1:8080:8080"
     mem_limit: 450m
 
-  # Frontend (Nginx ze statycznym buildem). Publikowany tylko na 127.0.0.1:8081,
-  # ruch z zewnątrz przychodzi przez Nginx hosta (hitmacros.mikrus.dev).
+  # Frontend (Nginx with the static build). Published only on 127.0.0.1:8081,
+  # external traffic comes in via the host's Nginx (hitmacros.mikrus.dev).
   web:
     build: ./frontend
     restart: unless-stopped
@@ -49,7 +49,7 @@ services:
       - "127.0.0.1:8081:8080"
     mem_limit: 64m
 
-  # Tylko lokalnie: `docker compose --profile dev up`. Node działa w kontenerze, nie na hoście.
+  # Local only: `docker compose --profile dev up`. Node runs in the container, not on the host.
   web-dev:
     image: node:22-alpine
     profiles: ["dev"]

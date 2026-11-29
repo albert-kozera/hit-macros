@@ -6,7 +6,7 @@ import javax.sql.DataSource;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
-/** Prawdziwy PostgreSQL 16 uruchamiany na czas testów (bez Dockera). */
+/** Real PostgreSQL 16 started for the test run (no Docker needed). */
 @TestConfiguration(proxyBeanMethods = false)
 public class EmbeddedPostgresConfig {
 

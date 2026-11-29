@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Plan Diety - Oliwia i Albert (v2.0)</title>
     <script>
-        // Ustawia motyw przed pierwszym malowaniem, żeby uniknąć mignięcia jasnego tła.
+        // Sets the theme before the first paint, to avoid a flash of the light background.
         (function () {
             var stored = null;
             try { stored = localStorage.getItem('hit-macros-theme'); } catch (e) {}
@@ -34,7 +34,7 @@
             </div>
 
             <nav class="day-list" id="day-list">
-                <!-- Generowane dynamicznie przez JS -->
+                <!-- Generated dynamically by JS -->
             </nav>
         </aside>
 
@@ -51,7 +51,7 @@
                 <h1 id="page-title">Zapiekanka z batata</h1>
 
                 <div class="table-container" id="meals-container">
-                    <!-- Generowane dynamicznie przez JS -->
+                    <!-- Generated dynamically by JS -->
                 </div>
 
                 <div class="shopping-list-container">
@@ -65,15 +65,15 @@
                             <button onclick="updateMultiplier(4)" class="multiplier-btn" id="mul-4">4 dni</button>
                             <button onclick="updateMultiplier(7)" class="multiplier-btn" id="mul-7">Tydzień</button>
                         </div>
-                        <!-- Osobna linia, nie szósty przycisk w rzędzie mnożnika: ten rząd
-                             nie ma flex-wrap i na 360 px jest już ciasny. -->
+                        <!-- Separate line, not a sixth button in the multiplier row: that row
+                             has no flex-wrap and is already tight at 360 px. -->
                         <div class="shop-reset-row">
                             <button class="shop-reset-btn" onclick="resetShopChecks()"
                                     title="Czyści tylko listę dnia, który teraz widzisz">↺ Wyczyść odhaczenia</button>
                         </div>
                     </div>
                     <div id="shopping-grid" class="shopping-grid">
-                        <!-- Generowane dynamicznie przez JS -->
+                        <!-- Generated dynamically by JS -->
                     </div>
                 </div>
             </section>
@@ -81,16 +81,16 @@
             <section class="tab-panel" id="tab-cele">
                 <h3 class="section-heading">📏 Pomiary tygodniowe</h3>
 
-                <!-- Wiersze żyją w measurements.json na gałęzi main, nie w tym pliku.
-                     Odczyt idzie z GitHuba (z Pages). Przycisk przełącza wykresy na tabelę. -->
+                <!-- Rows live in measurements.json on the main branch, not in this file.
+                     Read comes from GitHub (via Pages). The button switches charts to the table. -->
                 <div class="meas-toolbar">
                     <button class="meas-btn" id="meas-view-btn" onclick="toggleMeasView()">📋 Tabelka</button>
                 </div>
 
                 <div class="meas-status" id="measurements-status"></div>
 
-                <!-- Widok trzyma się w data-view na wspólnym rodzicu — CSS chowa jeden
-                     z dwóch bloków, więc markupu nie trzeba duplikować ani generować. -->
+                <!-- The view is kept in data-view on the common parent — CSS hides one
+                     of the two blocks, so markup need not be duplicated or generated. -->
                 <div class="targets-container" id="meas-views" data-view="charts">
                     <div class="target-card oliwia">
                         <h3>Oliwia</h3>
@@ -204,8 +204,8 @@
                 <h3 class="section-heading">🔥 Spalanie kalorii</h3>
                 <p class="burn-hint">Kliknij lub dotknij ekranu, żeby skakać (na klawiaturze: spacja).</p>
 
-                <!-- Gra siedzi w iframe, bo ma własne, pełnoekranowe style
-                     (html,body{position:fixed;overflow:hidden}), które rozsadziłyby układ apki. -->
+                <!-- The game lives in an iframe, because it has its own full-screen styles
+                     (html,body{position:fixed;overflow:hidden}), which would break the app layout. -->
                 <iframe class="game-frame" src="5groszy.html" title="Olek 5 Groszy" loading="lazy"></iframe>
             </section>
         </main>
