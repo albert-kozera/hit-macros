@@ -51,3 +51,68 @@ export const MEASURE_FIELDS: { key: keyof Omit<Measurement, 'id' | 'personId' | 
   { key: 'bicepsL', labelKey: 'measure.field.bicepsL' },
   { key: 'bicepsP', labelKey: 'measure.field.bicepsP' },
 ];
+
+export interface DayInfo {
+  day: number;
+  title: string;
+  status: 'COMPLETE' | 'PENDING' | 'EMPTY' | 'QUESTION';
+}
+
+export interface PlanItem {
+  product: string;
+  amount: number;
+  unit: string;
+}
+
+export interface PersonMeal {
+  personId: string;
+  personName: string;
+  items: PlanItem[];
+  kcal: number;
+  b: number;
+  t: number;
+  w: number;
+}
+
+export interface MealView {
+  name: string;
+  persons: PersonMeal[];
+}
+
+export interface PersonTotals {
+  personId: string;
+  personName: string;
+  kcal: number;
+  b: number;
+  t: number;
+  w: number;
+  percentB: number | null;
+  percentT: number | null;
+  percentW: number | null;
+  proteinPerKg: number | null;
+}
+
+export interface DayDetail {
+  day: number;
+  title: string;
+  status: DayInfo['status'];
+  meals: MealView[];
+  totals: PersonTotals[];
+}
+
+export interface ShopItem {
+  product: string;
+  amount: number;
+  unit: string;
+}
+
+export interface ShopCategory {
+  name: string;
+  items: ShopItem[];
+}
+
+export interface ShoppingList {
+  day: number;
+  multiplier: number;
+  categories: ShopCategory[];
+}

@@ -19,6 +19,13 @@ versions per [Semantic Versioning](https://semver.org/lang/pl/):
 - Migration V4: persons table, UUID users, measurements re-pointed to persons.
 
 ### Added
+- **Diet plan** (backend 3.3.0): product catalog, 13 plan days with status, meals per person, daily macros,
+  percentages and protein per kg, shopping list with multiplier and day extras. Migration V5 imports the old data.
+  Endpoints: `GET /api/plan/days`, `GET /api/plan/days/{day}`, `GET /api/plan/days/{day}/shopping?multiplier=`.
+- **Plan screen** in the frontend: day strip with status icons, meal table, daily totals, shopping list with
+  multiplier and ticks (kept per day and product).
+- **Selenium end-to-end tests** (`e2e/`): run in containers (`selenium/standalone-chrome` + Python), 5 scenarios.
+- Fixed: decimal input lost the dot while typing (`77.5` became `775`).
 - Frontend `frontend/` (Duommy): React 19 + Vite 8 + TypeScript. Login, registration, measurements (form, table, weight/waist charts), couple screen.
 - Frontend built and served in containers (`node:22-alpine` build, `nginx:1.27-alpine` serving). Local dev: `docker compose --profile dev up`.
 - Auth rate limit on `/api/auth/` (10 requests/min per IP).

@@ -29,6 +29,8 @@ export default function MeasurementsPage() {
   const [rows, setRows] = useState<Measurement[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(ownPersonId, 1));
+  // Raw text of the numeric inputs: a controlled number would drop a typed decimal point ("77." -> 77).
+  const [texts, setTexts] = useState<Partial<Record<keyof Draft, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -48,17 +50,27 @@ export default function MeasurementsPage() {
   const startEdit = (m: Measurement) => {
     setEditingId(m.id);
     setDraft({ ...m });
+    setTexts({});
     setError(null);
   };
 
   const reset = () => {
     setEditingId(null);
     setDraft(emptyDraft(ownPersonId, nextWeekFor(ownPersonId)));
+    setTexts({});
   };
 
   const setNum = (key: keyof Draft, raw: string) => {
+    setTexts((prev) => ({ ...prev, [key]: raw }));
     const value = raw.trim() === '' ? null : Number(raw.replace(',', '.'));
-    setDraft((d) => ({ ...d, [key]: value }));
+    setDraft((d) => ({ ...d, [key]: Number.isNaN(value) ? null : value }));
+  };
+
+  const shownValue = (key: keyof Draft): string => {
+    const typed = texts[key];
+    if (typed !== undefined) return typed;
+    const value = draft[key];
+    return value === null || value === undefined ? '' : String(value);
   };
 
   const submit = async (e: FormEvent) => {
@@ -116,7 +128,7 @@ export default function MeasurementsPage() {
           {MEASURE_FIELDS.map((f) => (
             <label key={f.key}>
               {t(f.labelKey)}
-              <input inputMode="decimal" value={draft[f.key] ?? ''} onChange={(e) => setNum(f.key, e.target.value)} />
+              <input inputMode="decimal" value={shownValue(f.key)} onChange={(e) => setNum(f.key, e.target.value)} />
             </label>
           ))}
           <div className="form-actions">

@@ -10,6 +10,10 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
+    // Host names used inside the compose network (e2e tests reach the dev server as web-dev).
+    allowedHosts: ['web-dev', 'localhost', '127.0.0.1'],
+    // Bind mounts from Windows do not deliver file-change events; poll so edits are picked up.
+    watch: { usePolling: true, interval: 300 },
     proxy: { '/api': { target: apiTarget, changeOrigin: true } },
   },
 });

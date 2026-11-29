@@ -27,3 +27,8 @@ backend/target/
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
+
+# E2E test artifacts (screenshots, caches)
+e2e/artifacts/
+e2e/__pycache__/
+e2e/.pytest_cache/

@@ -65,6 +65,32 @@ services:
     depends_on:
       - api
 
+  # End-to-end tests in a real browser (profile e2e). Nothing is installed on the host.
+  # The tests assume the start data is still unclaimed, so run them on a fresh local database:
+  #   docker compose --profile dev --profile e2e down -v
+  #   docker compose --profile dev up -d db api web-dev
+  #   docker compose --profile dev --profile e2e run --rm e2e
+  chrome:
+    image: selenium/standalone-chrome:158.0-20261124
+    profiles: ["e2e"]
+    shm_size: "2g"
+    environment:
+      SE_NODE_MAX_SESSIONS: "1"
+    mem_limit: 1g
+
+  e2e:
+    image: python:3.12-slim
+    profiles: ["e2e"]
+    working_dir: /tests
+    depends_on:
+      - chrome
+    environment:
+      APP_URL: http://web-dev:5173
+      SELENIUM_URL: http://chrome:4444/wd/hub
+    volumes:
+      - ./e2e:/tests
+    command: sh -c "pip install -q -r requirements.txt && pytest -v"
+
 volumes:
   pgdata:
   web_node_modules:
