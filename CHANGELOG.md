@@ -1,0 +1,41 @@
+# Changelog
+
+Wszystkie istotne zmiany w projekcie. Format wg [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/),
+wersje wg [Semantic Versioning](https://semver.org/lang/pl/):
+
+- **MAJOR** — zmiana architektury, modelu danych lub sposobu wdrożenia,
+- **MINOR** — nowa funkcja,
+- **PATCH** — poprawka błędu.
+
+## [Unreleased]
+
+### Planowane (refaktor)
+- Baza PostgreSQL zamiast `data.js` / `measurements.json` jako źródła prawdy.
+- Backend w Javie (Spring Boot 3, Flyway, JWT).
+- Konta użytkowników: rejestracja (otwarta), logowanie, łączenie dwóch kont (wspólne dane), panel administratora.
+- Frontend w React + Vite + TypeScript, build statyczny serwowany przez Nginx na Mikrusie.
+- Przyszła aplikacja mobilna (Capacitor) — poza zakresem obecnego etapu.
+
+## [2.0.0] - 2026-11-29
+
+Stan wyjściowy przed refaktorem (commit `43ea150`). Pierwsza wersja opisana w changelogu.
+
+### Funkcje
+- **Plan dnia**: 13 dni z listą w sidebarze i ikonami statusu (✅ / ⚠️ / ❌ / ❓); tabela posiłków z podziałem na Oliwię i Alberta; makro na składnik, suma kcal, rozkład % B/T/W i białko g/kg masy ciała.
+- **Lista zakupów** pod planem dnia: sumowanie gramatur, 5 kategorii, mnożnik ×1/×2/×3/×4/×7, odhaczanie pozycji (zapamiętywane per dzień i produkt), czyszczenie odhaczeń dla bieżącego dnia.
+- **Nawigacja**: sidebar (na telefonie jako szuflada), zakładki Posiłki / Cele / AI / Kalkulator / Spalanie kalorii, pamięć ostatniego dnia i zakładki.
+- **Wyszukiwarka** posiłków i produktów z podświetleniem znalezionego wiersza.
+- **Narzędzia AI**: kopiowanie promptów „audit" i „balance" do zewnętrznego modelu.
+- **Motyw** jasny / ciemny, z zapamiętaniem wyboru.
+- **Cele i pomiary** (zakładka Cele): tabela pomiarów tygodniowych (waga, talia, brzuch, udo, klatka, biceps L/P), wykresy SVG, podsumowanie wagi (tempo, ETA do celu), edycja komórek i dodawanie/usuwanie tygodnia (wymaga tokenu GitHub).
+- **Aktualne makro**: karty z celami kalorycznymi (1800 / 2800 kcal) — wartości statyczne.
+- **Kalkulator wydajności**: surowe → gotowe, % straty, udział w porcji. Bez zapisu.
+- **Spalanie kalorii**: mini-gra `5groszy.html` w ramce.
+
+### Znane problemy
+- Edycja pomiarów z poziomu UI jest niedostępna: w `index.html` brakuje elementów tokenu GitHub (`#meas-connect-btn`, `#meas-token-row`, `#meas-token-input`, `#meas-hint`, przycisk „↻ Odśwież").
+- Produkt z kategorią spoza pięciu (np. „Inne") przerywa renderowanie listy zakupów. Obecnie nie występuje.
+- Dni 4, 8 i 13 mają posiłki, ale oznaczone są ⚠️ zamiast ✅.
+- Procenty makro dają NaN przy zerowej sumie kcal i nie zawsze sumują się do 100.
+- Nazwy posiłków w wyszukiwarce wstrzykiwane do `onclick` (apostrof je łamie).
+- Prompt „balance" odwołuje się do nieistniejącego pliku `dieta.html`.
