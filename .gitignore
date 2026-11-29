@@ -22,3 +22,7 @@ backend/target/
 
 # Sekrety lokalne/serwerowe (hasło do bazy)
 .env
+
+# Frontend: zależności i build (powstają w kontenerze)
+frontend/node_modules/
+frontend/dist/

@@ -10,6 +10,11 @@ wersje wg [Semantic Versioning](https://semver.org/lang/pl/):
 ## [Unreleased]
 
 ### Dodane
+- **Frontend `frontend/` (Duommy)**: React 19 + Vite 8 + TypeScript, nowy jasny UI.
+  Logowanie, rejestracja, pomiary (formularz, tabela, wykresy wagi i talii SVG), ekran pary
+  (kod zaproszenia, dołączanie). Plan dnia to na razie placeholder: czeka na endpointy planu w backendzie.
+- Budowanie i uruchamianie frontendu wyłącznie w kontenerach (`node:22-alpine`, `nginx:1.27-alpine`).
+  Lokalnie: `docker compose --profile dev up` (dev-server na http://127.0.0.1:5173).
 - **Konta**: rejestracja (otwarta), logowanie (JWT, 30 dni), `GET /api/auth/me`. Hasła BCrypt.
 - **Pary**: każde konto ma gospodarstwo. Kod zaproszenia (`POST /api/households/invites`, 7 dni,
   jednorazowy) i dołączenie (`POST /api/households/join`) łączą konta we wspólne dane.
