@@ -1,81 +1,94 @@
-# hit-macros
+# Duommy
 
-An app that generates ready-to-follow meal plans that fit your macros.
+A diet and body-measurements app for couples. Each person has an account; two accounts form a
+**duo** and then share the meal plan, the shopping list and the measurements.
 
-## Online
+Live: https://duommy.mikrus.dev/
 
-https://albert-kozera.github.io/hit-macros/
+## Features
 
-## File structure
+- **Meals**: 13 plan days with names and status. Per day: meals per person, ingredient amounts,
+  kcal and macros (protein, fat, carbs), macro percentages and protein per kg of body weight.
+  Shopping list for the day with a multiplier (x1, x2, x3, x4, x7) and ticks.
+- **Measurements**: weekly weight and circumferences per person, editable inline, with a person
+  filter and charts (weight and waist) that show the selected person's progress.
+- **Calculator**: cooking yield (raw to cooked weight) and each person's share of the portion.
+- **Account and couple**: invite code to link two accounts, claim the start data, pick your colour,
+  choose which side your column is on, and pick a theme (light, dark, sepia, ocean).
+- **Languages**: Polish and English, switched in the top bar.
 
-| File | Role |
-|------|------|
-| `index.html` | Page structure + links to the rest (the Measurements section is containers filled by JS) |
-| `style.css` | Styles (extracted from `<style>`) |
-| `data.js` | Data: `productsCSV`, `categoriesCSV`, `mealsCSV` (the data source for the app) |
-| `script.js` | Logic: data parsing, table rendering, shopping list, AI prompts |
-| `products.csv` / `categories.csv` / `meals.csv` | Faithful copies of the data from `data.js` in plain CSV format (for reference / for AI) |
-| `measurements.json` | Weekly measurements — the data file for the Cele tab, kept in the repo and served by Pages |
-| `measurements.xlsx` | Historical weekly measurements — an archive of what went into `measurements.json` (the app does not read it) |
-| `5groszy.html` | Game „Olek 5 Groszy" embedded in the „Spalanie kalorii" tab (iframe) |
-| `mightguy.jpg` | Background of this game |
+## Architecture
 
-**Note:** diet data is edited in `data.js` (the app works after opening the file from disk, without
-a server). Measurements in the Cele tab also need no server — they live in a file in the repo.
+| Part | Technology | Location |
+|------|------------|----------|
+| Frontend | React 19, Vite 8, TypeScript, react-router 7 | `frontend/` |
+| Backend | Spring Boot 3.5, Java 21, Spring Security (JWT), Flyway | `backend/` |
+| Database | PostgreSQL 16 | container `db` |
+| Web server | Nginx (serves the React build, proxies `/api/`) | container `web` |
+| Browser tests | Selenium 4 + pytest, run in containers | `e2e/` |
 
-## Weekly measurements (saving via GitHub)
+Production runs on a Mikrus VPS as three containers (`web`, `api`, `db`), see
+`docs/SESSION_HANDOFF.md` for the deploy steps.
 
-The **Cele** tab shows measurements as **charts** by default (weight, circumferences, biceps — one
-tile per metric, split by person). The **📋 Tabelka** button switches to an editable table, and the
-same button returns to the charts. The chosen view is remembered in the browser.
+Backend packages: `account` (accounts, persons, households, invites, login throttling, settings),
+`measurement`, `plan` (meal plan and shopping list, read-only), `web` (error format).
 
-The data lives in **`measurements.json` in this repo**. There is no server: the page reads the file
-from GitHub Pages, and saves go straight to the repo via the **GitHub Contents API** — from your
-browser. This way the measurements are visible on the published page even when your computer is
-switched off.
+## Data model in short
 
-| Who | What they can do |
-|-----|------------------|
-| Anyone with the link | **Read** measurements (the page and the JSON are public) |
-| Whoever pasted their token | Read **and write** |
+- A **person** is the body being measured. Everything is keyed by UUID; names are labels only.
+- An **account** is a login that points to one person.
+- A **household** holds one or two persons. A new account starts as a single-person household.
+  Linking two accounts (invite code) moves one person into the other household.
+- Plan days, meals and shopping extras belong to a household. The product catalogue is shared.
 
-So the published page is **read-only** by default. To edit, click **🔑 Podaj token** above the table
-and paste a GitHub token — once per browser.
+Database changes are Flyway migrations in `backend/src/main/resources/db/migration/`. Applied
+migrations are never edited.
 
-### Token
+## Run locally (containers only)
 
-You need a **fine-grained personal access token**:
-
-1. GitHub → *Settings* → *Developer settings* → *Personal access tokens* → *Fine-grained tokens* → *Generate new token*.
-2. **Repository access:** only `hit-macros`.
-3. **Permissions** → *Repository permissions* → **Contents: Read and write** (nothing more).
-4. A short expiry — when it expires, paste a new one.
-
-The token goes only into your browser's `localStorage`. It **never** ends up in the repo, the code,
-or the URL. The **🔓 Rozłącz** button removes it.
-
-A token with broader permissions is not needed here — nothing else requires it.
-
-### How it works
+Nothing is installed on the host for the frontend: Node runs in a container.
 
 ```
-odczyt bez tokenu   GET  https://albert-kozera.github.io/hit-macros/measurements.json
-odczyt z tokenem    GET  https://api.github.com/repos/albert-kozera/hit-macros/contents/measurements.json
-zapis               PUT  https://api.github.com/repos/albert-kozera/hit-macros/contents/measurements.json
+cp .env.example .env            # set DB_PASSWORD and APP_JWT_SECRET (32+ characters)
+cd backend && mvn -B -q -DskipTests package && cd ..   # backend jar (needs JDK 21 on the host)
+docker compose --profile dev up -d db api web-dev
 ```
 
-| Operation | What it sends |
-|-----------|---------------|
-| Cell edit | the whole file with the row replaced, commit `Update measurements: <osoba> week <n>` |
-| ＋ Dodaj tydzień | the whole file with the row appended, commit `Add measurements: …` |
-| ✕ | the whole file without the row, commit `Delete measurements: …` |
+- App (dev server with hot reload): http://127.0.0.1:5173
+- API: http://127.0.0.1:8080
 
-We save the whole file, because it is a few kilobytes — and each change stays separately in the repo
-history. The `sha` that is passed acts as a lock: if someone saved in the meantime, GitHub refuses
-(409) and **we overwrite nothing**; you just get a message to refresh.
+## Tests
 
-Pages caches files for ~10 minutes, so reading without a token may be slightly stale — for a preview
-that does not matter, and **↻ Odśwież** with a token always reads straight from the API.
+```
+cd backend && mvn -B -q test                       # 23 backend tests, embedded PostgreSQL 16
+docker compose --profile dev --profile e2e down -v # fresh database for the browser tests
+docker compose --profile dev up -d db api web-dev
+docker compose --profile dev --profile e2e run --rm e2e sh -c \
+  'pip install -q -r requirements.txt && pytest -q test_app.py test_features.py'
+```
 
-When there is no internet, the Cele tab shows a message instead of breaking. The rest of the app —
-Posiłki, AI, the game — works normally then.
+The browser tests need a fresh database because the start data can be claimed only twice.
+Do not run them against production: they create accounts.
+
+## Deploy
+
+1. Push to `main`. Tag a backend release with `backend-vX.Y.Z` and push the tag: a GitHub Action
+   builds the jar and publishes it as a release.
+2. On the server, pull the repo, download the jar into `backend/target/` and run
+   `docker compose up -d --build api web`.
+
+Details, server layout and the list of open tasks: `docs/SESSION_HANDOFF.md`.
+Project rules for contributors and agents: `CLAUDE.md`. Version history: `CHANGELOG.md`.
+
+## Repository layout
+
+| Path | Contents |
+|------|----------|
+| `frontend/` | React app (`src/pages`, `src/components`, `src/i18n`) |
+| `backend/` | Spring Boot application and migrations |
+| `e2e/` | Selenium tests |
+| `docs/` | Session handoff |
+| `data.js`, `script.js`, `index.html`, `style.css` | Legacy single-page app from before the rewrite, kept for reference |
+| `products.csv`, `categories.csv`, `meals.csv` | Plain copies of the original meal data |
+| `measurements.json`, `measurements.xlsx` | Original measurement data (imported into the database) |
+| `5groszy.html`, `mightguy.jpg` | Original mini-game, no longer used by the app |
