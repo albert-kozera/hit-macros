@@ -3,9 +3,9 @@ import { personColor } from '../palette';
 import type { Measurement, PersonDto } from '../types';
 
 interface Props {
+  /** All measurements; only the rows of `person` are drawn. */
   rows: Measurement[];
-  /** Persons in display order; each series takes the colour of its person. */
-  persons: PersonDto[];
+  person: PersonDto;
   field: 'weight' | 'waist';
   /** Translation key of the chart title, e.g. "chart.weight". */
   titleKey: string;
@@ -18,29 +18,18 @@ const PAD = { top: 16, right: 16, bottom: 28, left: 40 };
 /** Above this many units between the extremes, label every 2nd unit instead of every 1st. */
 const DENSE_RANGE = 12;
 
-/** Line chart as inline SVG. A missing measurement is not zero: the line joins measured points only. */
-export default function MeasurementChart({ rows, persons, field, titleKey, unit }: Props) {
+/** Line chart of one person as inline SVG, with its own y scale. A missing measurement is not zero: the line joins measured points only. */
+export default function MeasurementChart({ rows, person, field, titleKey, unit }: Props) {
   const { t } = useI18n();
   const label = t(titleKey);
+  const color = personColor(person.color);
 
-  const rank = (personId: string) => {
-    const i = persons.findIndex((p) => p.id === personId);
-    return i < 0 ? persons.length : i;
-  };
-  const personIds = [...new Set(rows.map((r) => r.personId))].sort((a, b) => rank(a) - rank(b));
-  const series = personIds.map((personId) => {
-    const own = rows.filter((r) => r.personId === personId && r[field] !== null);
-    const person = persons.find((p) => p.id === personId);
-    return {
-      personId,
-      name: rows.find((r) => r.personId === personId)?.personName ?? '',
-      color: personColor(person?.color),
-      points: own.sort((a, b) => a.week - b.week).map((r) => ({ week: r.week, value: r[field] as number })),
-    };
-  });
+  const points = rows
+    .filter((r) => r.personId === person.id && r[field] !== null)
+    .sort((a, b) => a.week - b.week)
+    .map((r) => ({ week: r.week, value: r[field] as number }));
 
-  const all = series.flatMap((s) => s.points);
-  if (all.length === 0) {
+  if (points.length === 0) {
     return (
       <section className="card">
         <h3>{label}</h3>
@@ -49,8 +38,8 @@ export default function MeasurementChart({ rows, persons, field, titleKey, unit 
     );
   }
 
-  const weeks = all.map((p) => p.week);
-  const values = all.map((p) => p.value);
+  const weeks = points.map((p) => p.week);
+  const values = points.map((p) => p.value);
   const minW = Math.min(...weeks);
   const maxW = Math.max(...weeks);
 
@@ -73,11 +62,9 @@ export default function MeasurementChart({ rows, persons, field, titleKey, unit 
       <div className="chart-head">
         <h3>{label}</h3>
         <div className="legend">
-          {series.map((s) => (
-            <span key={s.personId}>
-              <i style={{ background: s.color }} /> {s.name}
-            </span>
-          ))}
+          <span>
+            <i style={{ background: color }} /> {person.displayName}
+          </span>
         </div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="chart">
@@ -91,23 +78,18 @@ export default function MeasurementChart({ rows, persons, field, titleKey, unit 
         ))}
         <text x={PAD.left} y={H - 6} className="axis">{t('chart.weekAxis', { week: minW })}</text>
         <text x={W - PAD.right} y={H - 6} className="axis" textAnchor="end">{t('chart.weekAxis', { week: maxW })}</text>
-        {series.map((s) =>
-          s.points.length > 1 ? (
-            <polyline
-              key={`line-${s.personId}`}
-              className="line"
-              style={{ stroke: s.color }}
-              points={s.points.map((pt) => `${x(pt.week)},${y(pt.value)}`).join(' ')}
-            />
-          ) : null,
+        {points.length > 1 && (
+          <polyline
+            className="line"
+            style={{ stroke: color }}
+            points={points.map((pt) => `${x(pt.week)},${y(pt.value)}`).join(' ')}
+          />
         )}
-        {series.flatMap((s) =>
-          s.points.map((pt) => (
-            <circle key={`${s.personId}-${pt.week}`} cx={x(pt.week)} cy={y(pt.value)} r={4} style={{ fill: s.color }}>
-              <title>{t('chart.tooltip', { name: s.name, week: pt.week, value: pt.value, unit })}</title>
-            </circle>
-          )),
-        )}
+        {points.map((pt) => (
+          <circle key={pt.week} cx={x(pt.week)} cy={y(pt.value)} r={4} style={{ fill: color }}>
+            <title>{t('chart.tooltip', { name: person.displayName, week: pt.week, value: pt.value, unit })}</title>
+          </circle>
+        ))}
       </svg>
     </section>
   );

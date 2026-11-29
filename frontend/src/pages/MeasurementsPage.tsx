@@ -37,17 +37,13 @@ export default function MeasurementsPage() {
   const errorText = useErrorText();
   const ownPersonId = me!.personId;
   const orderedPersons = orderForViewer(me!.persons, ownPersonId, me!.columnOrder);
-  const rank = (personId: string) => {
-    const i = orderedPersons.findIndex((p) => p.id === personId);
-    return i < 0 ? orderedPersons.length : i;
-  };
 
   const [rows, setRows] = useState<Measurement[]>([]);
-  /** "all" or a person id. */
-  const [filter, setFilter] = useState<string>('all');
+  /** Exactly one person is always selected; the table and both charts show this person. */
+  const [selectedId, setSelectedId] = useState<string>(ownPersonId);
+  const selected = orderedPersons.find((p) => p.id === selectedId) ?? orderedPersons[0];
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTexts, setEditTexts] = useState<Texts>({});
-  const [addPersonId, setAddPersonId] = useState<string>(ownPersonId);
   const [addTexts, setAddTexts] = useState<Texts>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,8 +111,12 @@ export default function MeasurementsPage() {
     }
   };
 
-  const changeAddPerson = (personId: string) => {
-    setAddPersonId(personId);
+  const choosePerson = (personId: string) => {
+    if (personId === selected.id) return;
+    setSelectedId(personId);
+    // An edit of the other person's row would vanish from the table, so it is dropped.
+    cancelEdit();
+    setError(null);
     // The week goes back to the default (next free week) of the newly selected person.
     setAddTexts((prev) => {
       const next = { ...prev };
@@ -126,7 +126,7 @@ export default function MeasurementsPage() {
   };
 
   const addMeasurement = async () => {
-    const form = readForm(addPersonId, addTexts.week ?? String(nextWeekFor(addPersonId)), addTexts);
+    const form = readForm(selected.id, addTexts.week ?? String(nextWeekFor(selected.id)), addTexts);
     if ('error' in form) {
       setError(form.error);
       return;
@@ -160,18 +160,8 @@ export default function MeasurementsPage() {
   };
 
   const visible = rows
-    .filter((r) => filter === 'all' || r.personId === filter)
-    .sort((a, b) => rank(a.personId) - rank(b.personId) || a.week - b.week);
-
-  const filterOptions = [
-    { id: 'all', label: t('meas.filter.all'), color: undefined as string | undefined },
-    ...orderedPersons.map((p) => ({ id: p.id, label: p.displayName, color: personColor(p.color) as string | undefined })),
-  ];
-
-  const personDot = (personId: string) => {
-    const person = orderedPersons.find((p) => p.id === personId);
-    return <span className="meas-dot" style={{ background: personColor(person?.color) }} aria-hidden="true" />;
-  };
+    .filter((r) => r.personId === selected.id)
+    .sort((a, b) => a.week - b.week);
 
   /** Inputs for one table cell; the biceps pair is rendered as "L / P". */
   const renderInputs = (keys: NumField[], texts: Texts, setText: (key: string, raw: string) => void) =>
@@ -190,31 +180,33 @@ export default function MeasurementsPage() {
 
   return (
     <div className="stack meas-page">
-      <MeasurementChart rows={rows} persons={orderedPersons} field="weight" titleKey="chart.weight" unit="kg" />
-      <MeasurementChart rows={rows} persons={orderedPersons} field="waist" titleKey="chart.waist" unit="cm" />
-
       <section className="card">
         <h2>{t('meas.title')}</h2>
-        <div className="meas-filter-row" role="group" aria-label={t('meas.filter.label')}>
-          {filterOptions.map((opt) => (
+        <div className="meas-seg" role="group" aria-label={t('meas.filter.label')}>
+          {orderedPersons.map((p) => (
             <button
-              key={opt.id}
+              key={p.id}
               type="button"
-              className="ghost small meas-filter"
-              aria-pressed={filter === opt.id}
-              onClick={() => setFilter(opt.id)}
+              className="meas-seg-btn"
+              aria-pressed={p.id === selected.id}
+              onClick={() => choosePerson(p.id)}
             >
-              {opt.color && <span className="meas-dot" style={{ background: opt.color }} aria-hidden="true" />}
-              {opt.label}
+              <span className="meas-dot" style={{ background: personColor(p.color) }} aria-hidden="true" />
+              {p.displayName}
             </button>
           ))}
         </div>
+      </section>
+
+      <MeasurementChart rows={rows} person={selected} field="weight" titleKey="chart.weight" unit="kg" />
+      <MeasurementChart rows={rows} person={selected} field="waist" titleKey="chart.waist" unit="cm" />
+
+      <section className="card">
         {error && <p className="error" role="alert">{error}</p>}
         <div className="table-wrap">
           <table className="meas-table">
             <thead>
               <tr>
-                <th>{t('meas.col.person')}</th>
                 <th>{t('meas.col.week')}</th>
                 {GROUPS.map((g) => <th key={g.labelKey}>{t(g.labelKey)}</th>)}
                 <th aria-label={t('meas.col.actions')} />
@@ -223,21 +215,11 @@ export default function MeasurementsPage() {
             <tbody>
               <tr className="meas-add">
                 <td>
-                  <select
-                    aria-label={t('meas.col.person')}
-                    value={addPersonId}
-                    disabled={busy}
-                    onChange={(e) => changeAddPerson(e.target.value)}
-                  >
-                    {orderedPersons.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
-                  </select>
-                </td>
-                <td>
                   <input
                     inputMode="numeric"
                     className="meas-num meas-week"
                     aria-label={t('meas.col.week')}
-                    value={addTexts.week ?? String(nextWeekFor(addPersonId))}
+                    value={addTexts.week ?? String(nextWeekFor(selected.id))}
                     onChange={(e) => setAddText('week', e.target.value)}
                   />
                 </td>
@@ -249,16 +231,13 @@ export default function MeasurementsPage() {
 
               {visible.length === 0 && (
                 <tr>
-                  <td colSpan={GROUPS.length + 3} className="muted">{t('meas.empty')}</td>
+                  <td colSpan={GROUPS.length + 2} className="muted">{t('meas.empty')}</td>
                 </tr>
               )}
 
               {visible.map((m) =>
                 m.id === editingId ? (
                   <tr key={m.id} className="active">
-                    <td>
-                      <span className="meas-person">{personDot(m.personId)}{m.personName}</span>
-                    </td>
                     <td>
                       <input
                         inputMode="numeric"
@@ -277,9 +256,6 @@ export default function MeasurementsPage() {
                   </tr>
                 ) : (
                   <tr key={m.id}>
-                    <td>
-                      <span className="meas-person">{personDot(m.personId)}{m.personName}</span>
-                    </td>
                     <td>{m.week}</td>
                     {GROUPS.map((g) => <td key={g.labelKey}>{g.keys.map((k) => fmt(m[k])).join(' / ')}</td>)}
                     <td className="row-actions">

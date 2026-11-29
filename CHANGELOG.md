@@ -18,6 +18,10 @@ versions per [Semantic Versioning](https://semver.org/lang/pl/):
 - `/api/auth/me` returns `personId` and the household's `persons`.
 - Migration V4: persons table, UUID users, measurements re-pointed to persons.
 
+### Changed
+- Measurements: the person filter is mandatory (no "All"), the Person column is gone, and the two charts
+  (weight, waist) are stacked for the selected person with their own scales.
+
 ### Fixed
 - Login protection now counts failed attempts per account (5 failures lock that e-mail for 15 minutes,
   success clears the counter). The previous per-IP limit in Nginx was shared by all visitors, because the
