@@ -1,20 +1,25 @@
 export interface AuthResponse {
   token: string;
-  userId: number;
+  userId: string;
 }
 
-export interface Member {
-  id: number;
+export interface PersonDto {
+  id: string;
   displayName: string;
+  /** true when an account is attached to this person. */
+  linked: boolean;
 }
 
 export interface Me {
-  id: number;
+  id: string;
   email: string;
   displayName: string;
   role: 'USER' | 'ADMIN';
-  householdId: number | null;
-  members: Member[];
+  /** The person this account measures. */
+  personId: string;
+  householdId: number;
+  /** All persons of the household (1 for a single account, 2 for a duo). */
+  persons: PersonDto[];
 }
 
 export interface InviteResponse {
@@ -22,12 +27,10 @@ export interface InviteResponse {
   expiresAt: string;
 }
 
-export type Person = 'Oliwia' | 'Albert';
-export const PEOPLE: Person[] = ['Oliwia', 'Albert'];
-
 export interface Measurement {
   id: number;
-  person: Person;
+  personId: string;
+  personName: string;
   week: number;
   weight: number | null;
   waist: number | null;
@@ -38,8 +41,8 @@ export interface Measurement {
   bicepsP: number | null;
 }
 
-/** Pola pomiaru w kolejności wyświetlania (klucz, etykieta). */
-export const MEASURE_FIELDS: { key: keyof Omit<Measurement, 'id' | 'person' | 'week'>; label: string }[] = [
+/** Measurement fields in display order (key, label). */
+export const MEASURE_FIELDS: { key: keyof Omit<Measurement, 'id' | 'personId' | 'personName' | 'week'>; label: string }[] = [
   { key: 'weight', label: 'Waga (kg)' },
   { key: 'waist', label: 'Talia (cm)' },
   { key: 'belly', label: 'Brzuch (cm)' },

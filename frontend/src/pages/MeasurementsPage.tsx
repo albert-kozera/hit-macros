@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorText } from '../api';
+import { useAuth } from '../auth';
 import MeasurementChart from '../components/MeasurementChart';
-import { MEASURE_FIELDS, PEOPLE, type Measurement, type Person } from '../types';
+import { MEASURE_FIELDS, type Measurement } from '../types';
 
-type Draft = Omit<Measurement, 'id'>;
+type Draft = Omit<Measurement, 'id' | 'personName'>;
 
-const emptyDraft = (person: Person, week: number): Draft => ({
-  person,
+const emptyDraft = (personId: string, week: number): Draft => ({
+  personId,
   week,
   weight: null,
   waist: null,
@@ -18,9 +19,13 @@ const emptyDraft = (person: Person, week: number): Draft => ({
 });
 
 export default function MeasurementsPage() {
+  const { me } = useAuth();
+  const ownPersonId = me!.personId;
+  const persons = me!.persons;
+
   const [rows, setRows] = useState<Measurement[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [draft, setDraft] = useState<Draft>(() => emptyDraft('Oliwia', 1));
+  const [draft, setDraft] = useState<Draft>(() => emptyDraft(ownPersonId, 1));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,10 +37,10 @@ export default function MeasurementsPage() {
     load().catch((e) => setError(errorText(e)));
   }, []);
 
-  const nextWeek = useMemo(() => {
-    const mine = rows.filter((r) => r.person === draft.person).map((r) => r.week);
+  const nextWeekFor = (personId: string) => {
+    const mine = rows.filter((r) => r.personId === personId).map((r) => r.week);
     return mine.length ? Math.max(...mine) + 1 : 1;
-  }, [rows, draft.person]);
+  };
 
   const startEdit = (m: Measurement) => {
     setEditingId(m.id);
@@ -45,7 +50,7 @@ export default function MeasurementsPage() {
 
   const reset = () => {
     setEditingId(null);
-    setDraft(emptyDraft('Oliwia', nextWeek));
+    setDraft(emptyDraft(ownPersonId, nextWeekFor(ownPersonId)));
   };
 
   const setNum = (key: keyof Draft, raw: string) => {
@@ -84,7 +89,7 @@ export default function MeasurementsPage() {
     }
   };
 
-  const sorted = [...rows].sort((a, b) => a.person.localeCompare(b.person) || a.week - b.week);
+  const sorted = [...rows].sort((a, b) => a.personName.localeCompare(b.personName) || a.week - b.week);
 
   return (
     <div className="stack">
@@ -93,8 +98,12 @@ export default function MeasurementsPage() {
         <form className="grid-form" onSubmit={submit}>
           <label>
             Osoba
-            <select value={draft.person} onChange={(e) => setDraft((d) => ({ ...d, person: e.target.value as Person }))} disabled={editingId !== null}>
-              {PEOPLE.map((p) => <option key={p}>{p}</option>)}
+            <select
+              value={draft.personId}
+              onChange={(e) => setDraft((d) => ({ ...d, personId: e.target.value, week: nextWeekFor(e.target.value) }))}
+              disabled={editingId !== null}
+            >
+              {persons.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
             </select>
           </label>
           <label>
@@ -138,7 +147,7 @@ export default function MeasurementsPage() {
             <tbody>
               {sorted.map((m) => (
                 <tr key={m.id} className={m.id === editingId ? 'active' : undefined}>
-                  <td>{m.person}</td>
+                  <td>{m.personName}</td>
                   <td>{m.week}</td>
                   <td>{fmt(m.weight)}</td>
                   <td>{fmt(m.waist)}</td>

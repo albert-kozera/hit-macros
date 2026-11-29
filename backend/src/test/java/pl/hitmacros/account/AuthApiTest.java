@@ -1,6 +1,5 @@
 package pl.hitmacros.account;
 
-import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,6 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.UUID;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -33,48 +35,51 @@ class AuthApiTest {
     @Autowired
     private MockMvc mvc;
 
-    /**
-     * Cały przepływ w jednym teście, bo zależy od kolejności: pierwsze konto dostaje
-     * gospodarstwo pierwszej pary (ADMIN), drugie łączy się kodem, a pełna para nie przyjmuje kolejnych.
-     */
-    @Test
-    @Order(1) // musi biec pierwszy: pierwsze konto w bazie dostaje gospodarstwo pierwszej pary
-    void pairingFlow() throws Exception {
-        String oliwia = register("oliwia-auth@test.pl", "Oliwia");
-        mvc.perform(auth(get("/api/auth/me"), oliwia))
-                .andExpect(jsonPath("$.role").value("ADMIN"))
-                .andExpect(jsonPath("$.householdId").value(1))
-                .andExpect(jsonPath("$.members", hasSize(1)));
+    @Autowired
+    private ObjectMapper json;
 
+    /** Pairing flow. Runs first because the first account registered here is the administrator. */
+    @Test
+    @Order(1)
+    void singleAccountsThenPairing() throws Exception {
+        String oliwia = register("oliwia-auth@test.pl", "Oliwia");
+        JsonNode oliwiaMe = me(oliwia);
+        org.assertj.core.api.Assertions.assertThat(oliwiaMe.get("role").asText()).isEqualTo("ADMIN");
+        mvc.perform(auth(get("/api/auth/me"), oliwia))
+                .andExpect(jsonPath("$.persons", hasSize(1)))
+                .andExpect(jsonPath("$.persons[0].linked").value(true));
+
+        // Duplicate e-mail, different casing.
         mvc.perform(post("/api/auth/register").contentType(JSON)
                         .content("{\"email\":\"Oliwia-Auth@test.pl\",\"password\":\"haslo-testowe-2\",\"displayName\":\"X\"}"))
                 .andExpect(status().isConflict());
 
         String albert = register("albert-auth@test.pl", "Albert");
-        mvc.perform(auth(get("/api/auth/me"), albert))
-                .andExpect(jsonPath("$.role").value("USER"))
-                .andExpect(jsonPath("$.householdId").value(not(1)));
+        JsonNode albertMe = me(albert);
+        org.assertj.core.api.Assertions.assertThat(albertMe.get("role").asText()).isEqualTo("USER");
+        org.assertj.core.api.Assertions.assertThat(albertMe.get("householdId").asLong())
+                .isNotEqualTo(oliwiaMe.get("householdId").asLong());
 
-        // Albert ma własne, puste gospodarstwo: widzi zero pomiarów, a nie dane Oliwii.
+        // A single account has its own, empty household: no start data leaks into it.
         mvc.perform(auth(get("/api/measurements"), albert))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
 
         String code = mvc.perform(auth(post("/api/households/invites"), oliwia).contentType(JSON))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString()
-                .replaceAll(".*\"code\":\"([^\"]+)\".*", "$1");
+                .andReturn().getResponse().getContentAsString();
+        code = json.readTree(code).get("code").asText();
 
         mvc.perform(auth(post("/api/households/join").contentType(JSON)
                         .content("{\"code\":\"" + code + "\"}"), albert))
                 .andExpect(status().isOk());
 
-        mvc.perform(auth(get("/api/auth/me"), albert))
-                .andExpect(jsonPath("$.householdId").value(1))
-                .andExpect(jsonPath("$.members", hasSize(2)));
-        mvc.perform(auth(get("/api/measurements"), albert)).andExpect(status().isOk());
+        JsonNode pairedAlbert = me(albert);
+        org.assertj.core.api.Assertions.assertThat(pairedAlbert.get("householdId").asLong())
+                .isEqualTo(oliwiaMe.get("householdId").asLong());
+        org.assertj.core.api.Assertions.assertThat(pairedAlbert.get("persons")).hasSize(2);
 
-        // Para jest pełna: nowe zaproszenie odpada, a zużyty kod nie działa.
+        // The couple is full: a new invite is refused and the used code no longer works.
         mvc.perform(auth(post("/api/households/invites"), oliwia).contentType(JSON))
                 .andExpect(status().isConflict());
         String third = register("third-auth@test.pl", "Trzecia");
@@ -82,11 +87,30 @@ class AuthApiTest {
                         .content("{\"code\":\"" + code + "\"}"), third))
                 .andExpect(status().isNotFound());
 
-        // Zwykły użytkownik nie widzi panelu admina.
+        // Only administrators see the account list.
         mvc.perform(auth(get("/api/admin/users"), albert)).andExpect(status().isForbidden());
         mvc.perform(auth(get("/api/admin/users"), oliwia))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(greaterThanOrEqualTo(3)));
+                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(3)));
+
+        // Start persons are unclaimed, so both appear. The third account takes over Oliwia (its own
+        // single-person household is empty, so nothing is lost). Then Oliwia cannot be claimed again.
+        mvc.perform(auth(get("/api/households/claimable"), third))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+        JsonNode claimable = json.readTree(mvc.perform(auth(get("/api/households/claimable"), third))
+                .andReturn().getResponse().getContentAsString());
+        String seedOliwia = personNamed(claimable, "Oliwia");
+        mvc.perform(auth(post("/api/households/claim").contentType(JSON)
+                        .content("{\"personId\":\"" + seedOliwia + "\"}"), third))
+                .andExpect(status().isOk());
+        JsonNode claimed = me(third);
+        org.assertj.core.api.Assertions.assertThat(claimed.get("householdId").asLong()).isEqualTo(1L);
+        org.assertj.core.api.Assertions.assertThat(claimed.get("personId").asText()).isEqualTo(seedOliwia);
+
+        mvc.perform(auth(post("/api/households/claim").contentType(JSON)
+                        .content("{\"personId\":\"" + seedOliwia + "\"}"), oliwia))
+                .andExpect(status().isConflict()); // already has an account
     }
 
     @Test
@@ -109,12 +133,35 @@ class AuthApiTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void newAccountHasOwnUuidAndPerson() throws Exception {
+        String token = register("uuid-test@test.pl", "Ula");
+        JsonNode me = me(token);
+        UUID.fromString(me.get("id").asText());       // throws if not a UUID
+        UUID.fromString(me.get("personId").asText());
+        org.assertj.core.api.Assertions.assertThat(me.get("persons")).hasSize(1);
+        org.assertj.core.api.Assertions.assertThat(me.get("persons").get(0).get("displayName").asText()).isEqualTo("Ula");
+    }
+
     private String register(String email, String name) throws Exception {
         String body = "{\"email\":\"" + email + "\",\"password\":\"haslo-testowe-2\",\"displayName\":\"" + name + "\"}";
-        return mvc.perform(post("/api/auth/register").contentType(JSON).content(body))
+        String response = mvc.perform(post("/api/auth/register").contentType(JSON).content(body))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString()
-                .replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
+                .andReturn().getResponse().getContentAsString();
+        return json.readTree(response).get("token").asText();
+    }
+
+    private JsonNode me(String token) throws Exception {
+        return json.readTree(mvc.perform(auth(get("/api/auth/me"), token)).andReturn().getResponse().getContentAsString());
+    }
+
+    private static String personNamed(JsonNode list, String name) {
+        for (JsonNode p : list) {
+            if (name.equals(p.get("displayName").asText())) {
+                return p.get("id").asText();
+            }
+        }
+        throw new IllegalStateException("no person named " + name);
     }
 
     private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder b, String token) {

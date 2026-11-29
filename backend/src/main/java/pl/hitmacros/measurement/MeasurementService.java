@@ -1,58 +1,81 @@
 package pl.hitmacros.measurement;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import pl.hitmacros.account.Person;
+import pl.hitmacros.account.PersonRepository;
 
-/** Wszystkie operacje są zawężone do gospodarstwa; cudze id zwraca 404 jak nieistniejące. */
+/** Every operation is scoped to the caller's household. Foreign ids answer 404, like missing ones. */
 @Service
 @Transactional
 public class MeasurementService {
 
-    private final MeasurementRepository repository;
+    private final MeasurementRepository measurements;
+    private final PersonRepository persons;
 
-    public MeasurementService(MeasurementRepository repository) {
-        this.repository = repository;
+    public MeasurementService(MeasurementRepository measurements, PersonRepository persons) {
+        this.measurements = measurements;
+        this.persons = persons;
     }
 
     @Transactional(readOnly = true)
     public List<MeasurementResponse> list(long householdId) {
-        return repository.findAllByHouseholdIdOrderByPersonAscWeekAsc(householdId).stream()
-                .map(MeasurementResponse::from)
+        Map<UUID, String> names = namesById(householdId);
+        return measurements.findForHousehold(householdId).stream()
+                .map(m -> MeasurementResponse.from(m, names.get(m.getPersonId())))
                 .toList();
     }
 
     public MeasurementResponse create(long householdId, MeasurementRequest req) {
-        if (repository.existsByHouseholdIdAndPersonAndWeek(householdId, req.person(), req.week())) {
-            throw conflict(req.person(), req.week());
+        Person person = personIn(householdId, req.personId());
+        if (measurements.existsByPersonIdAndWeek(person.getId(), req.week())) {
+            throw conflict(person, req.week());
         }
-        Measurement m = new Measurement(householdId, req.person(), req.week());
-        m.applyValues(req.person(), req.week(), req.values());
-        return MeasurementResponse.from(repository.save(m));
+        Measurement m = new Measurement(person.getId(), req.week());
+        m.applyValues(req.week(), req.values());
+        return MeasurementResponse.from(measurements.save(m), person.getDisplayName());
     }
 
     public MeasurementResponse update(long householdId, Long id, MeasurementRequest req) {
-        Measurement m = repository.findByIdAndHouseholdId(id, householdId).orElseThrow(() -> notFound(id));
-        if (repository.existsByHouseholdIdAndPersonAndWeekAndIdNot(householdId, req.person(), req.week(), id)) {
-            throw conflict(req.person(), req.week());
+        Measurement m = inHousehold(householdId, id);
+        if (!m.getPersonId().equals(req.personId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A measurement cannot change its person");
         }
-        m.applyValues(req.person(), req.week(), req.values());
-        return MeasurementResponse.from(m);
+        Person person = personIn(householdId, m.getPersonId());
+        if (measurements.existsByPersonIdAndWeekAndIdNot(person.getId(), req.week(), id)) {
+            throw conflict(person, req.week());
+        }
+        m.applyValues(req.week(), req.values());
+        return MeasurementResponse.from(m, person.getDisplayName());
     }
 
     public void delete(long householdId, Long id) {
-        Measurement m = repository.findByIdAndHouseholdId(id, householdId).orElseThrow(() -> notFound(id));
-        repository.delete(m);
+        measurements.delete(inHousehold(householdId, id));
     }
 
-    private static ResponseStatusException conflict(String person, Integer week) {
+    private Measurement inHousehold(long householdId, Long id) {
+        return measurements.findInHousehold(id, householdId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No measurement with id " + id));
+    }
+
+    private Person personIn(long householdId, UUID personId) {
+        return persons.findByIdAndHouseholdId(personId, householdId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown person"));
+    }
+
+    private Map<UUID, String> namesById(long householdId) {
+        return persons.findAllByHouseholdId(householdId).stream()
+                .collect(Collectors.toMap(Person::getId, Person::getDisplayName, (a, b) -> a));
+    }
+
+    private static ResponseStatusException conflict(Person person, Integer week) {
         return new ResponseStatusException(HttpStatus.CONFLICT,
-                "Pomiar dla " + person + ", tydzień " + week + " już istnieje");
-    }
-
-    private static ResponseStatusException notFound(Long id) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Brak pomiaru o id " + id);
+                "A measurement for " + person.getDisplayName() + ", week " + week + " already exists");
     }
 }

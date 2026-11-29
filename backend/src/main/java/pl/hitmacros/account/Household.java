@@ -7,7 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Gospodarstwo domowe = para. Dane (plan, pomiary) są wspólne dla jego członków. */
+/** A household groups up to two persons who share their plan and measurements. */
 @Entity
 @Table(name = "households")
 public class Household {
@@ -20,7 +20,7 @@ public class Household {
     private String name;
 
     protected Household() {
-        // dla JPA
+        // for JPA
     }
 
     public Household(String name) {

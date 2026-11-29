@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "household_invites")
@@ -18,16 +19,16 @@ public class HouseholdInvite {
     private Long householdId;
 
     @Column(name = "created_by", nullable = false)
-    private Long createdBy;
+    private UUID createdBy;
 
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
     protected HouseholdInvite() {
-        // dla JPA
+        // for JPA
     }
 
-    public HouseholdInvite(String code, Long householdId, Long createdBy, Instant expiresAt) {
+    public HouseholdInvite(String code, Long householdId, UUID createdBy, Instant expiresAt) {
         this.code = code;
         this.householdId = householdId;
         this.createdBy = createdBy;

@@ -6,14 +6,16 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.UUID;
 
+/** A login. Points to exactly one person. */
 @Entity
 @Table(name = "users")
 public class UserAccount {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
     @Column(nullable = false, unique = true, length = 255)
     private String email;
@@ -27,29 +29,29 @@ public class UserAccount {
     @Column(nullable = false, length = 10)
     private String role;
 
-    @Column(name = "household_id")
-    private Long householdId;
+    @Column(name = "person_id", nullable = false, unique = true)
+    private UUID personId;
 
     protected UserAccount() {
-        // dla JPA
+        // for JPA
     }
 
-    public UserAccount(String email, String passwordHash, String displayName, String role, Long householdId) {
+    public UserAccount(String email, String passwordHash, String displayName, String role, UUID personId) {
         this.email = email;
         this.passwordHash = passwordHash;
         this.displayName = displayName;
         this.role = role;
-        this.householdId = householdId;
+        this.personId = personId;
     }
 
-    public Long getId() { return id; }
+    public UUID getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public String getDisplayName() { return displayName; }
     public String getRole() { return role; }
-    public Long getHouseholdId() { return householdId; }
+    public UUID getPersonId() { return personId; }
 
-    public void moveToHousehold(Long newHouseholdId) {
-        this.householdId = newHouseholdId;
+    public void linkPerson(UUID newPersonId) {
+        this.personId = newPersonId;
     }
 }

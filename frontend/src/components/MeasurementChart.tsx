@@ -1,4 +1,4 @@
-import type { Measurement, Person } from '../types';
+import type { Measurement } from '../types';
 
 interface Props {
   rows: Measurement[];
@@ -7,22 +7,24 @@ interface Props {
   unit: string;
 }
 
-const COLORS: Record<Person, string> = { Oliwia: 'var(--c-oliwia)', Albert: 'var(--c-albert)' };
+const COLORS = ['var(--c-person-1)', 'var(--c-person-2)'];
 const W = 640;
 const H = 220;
 const PAD = { top: 16, right: 16, bottom: 28, left: 44 };
 
-/** Wykres liniowy inline SVG. Brak pomiaru nie jest zerem: linia idzie po zmierzonych punktach. */
+/** Line chart as inline SVG. A missing measurement is not zero: the line joins measured points only. */
 export default function MeasurementChart({ rows, field, label, unit }: Props) {
-  const points = (['Oliwia', 'Albert'] as Person[]).map((person) => ({
-    person,
-    pts: rows
-      .filter((r) => r.person === person && r[field] !== null)
-      .sort((a, b) => a.week - b.week)
-      .map((r) => ({ week: r.week, value: r[field] as number })),
-  }));
+  const personIds = [...new Set(rows.map((r) => r.personId))];
+  const series = personIds.map((personId) => {
+    const own = rows.filter((r) => r.personId === personId && r[field] !== null);
+    return {
+      personId,
+      name: own[0]?.personName ?? '',
+      points: own.sort((a, b) => a.week - b.week).map((r) => ({ week: r.week, value: r[field] as number })),
+    };
+  });
 
-  const all = points.flatMap((p) => p.pts);
+  const all = series.flatMap((s) => s.points);
   if (all.length === 0) {
     return (
       <section className="card">
@@ -46,17 +48,17 @@ export default function MeasurementChart({ rows, field, label, unit }: Props) {
     PAD.left + (maxW === minW ? (W - PAD.left - PAD.right) / 2 : ((week - minW) / (maxW - minW)) * (W - PAD.left - PAD.right));
   const y = (v: number) => PAD.top + (1 - (v - yMin) / (yMax - yMin)) * (H - PAD.top - PAD.bottom);
 
-  // Siatka na prawdziwych skrajnych wartościach, nie na zaokrąglonych.
-  const gridValues = [minV, maxV];
+  // Grid lines sit on the real extreme values, not on rounded ones.
+  const gridValues = minV === maxV ? [minV] : [minV, maxV];
 
   return (
     <section className="card">
       <div className="chart-head">
         <h3>{label}</h3>
         <div className="legend">
-          {points.map((p) => (
-            <span key={p.person}>
-              <i style={{ background: COLORS[p.person] }} /> {p.person}
+          {series.map((s, i) => (
+            <span key={s.personId}>
+              <i style={{ background: COLORS[i % COLORS.length] }} /> {s.name}
             </span>
           ))}
         </div>
@@ -72,26 +74,20 @@ export default function MeasurementChart({ rows, field, label, unit }: Props) {
         ))}
         <text x={PAD.left} y={H - 6} className="axis">tydz. {minW}</text>
         <text x={W - PAD.right} y={H - 6} className="axis" textAnchor="end">tydz. {maxW}</text>
-        {points.map((p) =>
-          p.pts.length > 1 ? (
+        {series.map((s, i) =>
+          s.points.length > 1 ? (
             <polyline
-              key={`line-${p.person}`}
+              key={`line-${s.personId}`}
               className="line"
-              style={{ stroke: COLORS[p.person] }}
-              points={p.pts.map((pt) => `${x(pt.week)},${y(pt.value)}`).join(' ')}
+              style={{ stroke: COLORS[i % COLORS.length] }}
+              points={s.points.map((pt) => `${x(pt.week)},${y(pt.value)}`).join(' ')}
             />
           ) : null,
         )}
-        {points.flatMap((p) =>
-          p.pts.map((pt) => (
-            <circle
-              key={`${p.person}-${pt.week}`}
-              cx={x(pt.week)}
-              cy={y(pt.value)}
-              r={4}
-              style={{ fill: COLORS[p.person] }}
-            >
-              <title>{`${p.person}, tydz. ${pt.week}: ${pt.value} ${unit}`}</title>
+        {series.flatMap((s, i) =>
+          s.points.map((pt) => (
+            <circle key={`${s.personId}-${pt.week}`} cx={x(pt.week)} cy={y(pt.value)} r={4} style={{ fill: COLORS[i % COLORS.length] }}>
+              <title>{`${s.name}, tydz. ${pt.week}: ${pt.value} ${unit}`}</title>
             </circle>
           )),
         )}

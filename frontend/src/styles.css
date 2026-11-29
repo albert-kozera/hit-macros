@@ -8,8 +8,8 @@
   --accent-ink: #ffffff;
   --danger: #c4302b;
   --success: #17803d;
-  --c-oliwia: #db2777;
-  --c-albert: #0891b2;
+  --c-person-1: #db2777;
+  --c-person-2: #0891b2;
   --radius: 16px;
   --shadow: 0 1px 2px rgba(22, 26, 43, 0.06), 0 4px 16px rgba(22, 26, 43, 0.06);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -111,3 +111,7 @@ tr.active td { background: #f3f2ff; }
   .content { padding: 12px; }
   .card { padding: 16px; }
 }
+
+:root { --c-person-1: #db2777; --c-person-2: #0891b2; }
+.claim-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.claim-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }

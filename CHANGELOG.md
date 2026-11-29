@@ -9,6 +9,22 @@ wersje wg [Semantic Versioning](https://semver.org/lang/pl/):
 
 ## [Unreleased]
 
+### Changed (breaking, backend 3.2.0)
+- Accounts are single-person by default. Registration creates one person in its own household.
+- Identities are UUIDs: `users.id`, `persons.id`. A person (not a name) owns measurements (`measurements.person_id`).
+- Measurement API takes `personId` instead of `person`; responses include `personName`.
+- Couples form by linking: invite code (person moves with its data) or claim of a start person
+  (`GET /api/households/claimable`, `POST /api/households/claim`). Start data (Oliwia, Albert) stays unclaimed until an account takes it.
+- `/api/auth/me` returns `personId` and the household's `persons`.
+- Migration V4: persons table, UUID users, measurements re-pointed to persons.
+
+### Added
+- Frontend `frontend/` (Duommy): React 19 + Vite 8 + TypeScript. Login, registration, measurements (form, table, weight/waist charts), couple screen.
+- Frontend built and served in containers (`node:22-alpine` build, `nginx:1.27-alpine` serving). Local dev: `docker compose --profile dev up`.
+- Auth rate limit on `/api/auth/` (10 requests/min per IP).
+
+### Previous unreleased notes (Polish)
+
 ### Dodane
 - **Frontend `frontend/` (Duommy)**: React 19 + Vite 8 + TypeScript, nowy jasny UI.
   Logowanie, rejestracja, pomiary (formularz, tabela, wykresy wagi i talii SVG), ekran pary

@@ -1,10 +1,12 @@
 package pl.hitmacros.measurement;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 public record MeasurementResponse(
         Long id,
-        String person,
+        UUID personId,
+        String personName,
         Integer week,
         BigDecimal weight,
         BigDecimal waist,
@@ -15,9 +17,9 @@ public record MeasurementResponse(
         BigDecimal bicepsP
 ) {
 
-    static MeasurementResponse from(Measurement m) {
+    static MeasurementResponse from(Measurement m, String personName) {
         return new MeasurementResponse(
-                m.getId(), m.getPerson(), m.getWeek(),
+                m.getId(), m.getPersonId(), personName, m.getWeek(),
                 m.getWeight(), m.getWaist(), m.getBelly(), m.getThigh(), m.getChest(),
                 m.getBicepsL(), m.getBicepsP());
     }

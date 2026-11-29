@@ -5,20 +5,18 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
+import java.util.UUID;
 
 /**
- * Dane wejściowe dla POST i PUT. Pola z pomiarem mogą być null (brak pomiaru).
- * Zakresy są szerokie celowo: to walidacja wpisu, a nie ocena wyniku.
+ * Input for POST and PUT. Measurement fields may be null (not measured).
+ * Ranges are deliberately wide: this validates input, it does not judge results.
  */
 public record MeasurementRequest(
-        @NotNull
-        @Pattern(regexp = "Oliwia|Albert", message = "osoba musi być Oliwia albo Albert")
-        String person,
+        @NotNull UUID personId,
 
         @NotNull
-        @Min(value = 1, message = "tydzień musi być >= 1")
+        @Min(value = 1, message = "week must be >= 1")
         Integer week,
 
         @Digits(integer = 3, fraction = 1) @DecimalMin("1") @DecimalMax("400")

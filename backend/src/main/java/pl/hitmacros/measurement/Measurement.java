@@ -7,7 +7,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.util.UUID;
 
+/** One weekly measurement of one person. Null field = not measured. */
 @Entity
 @Table(name = "measurements")
 public class Measurement {
@@ -16,11 +18,8 @@ public class Measurement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "household_id", nullable = false)
-    private Long householdId;
-
-    @Column(nullable = false, length = 20)
-    private String person;
+    @Column(name = "person_id", nullable = false)
+    private UUID personId;
 
     @Column(nullable = false)
     private Integer week;
@@ -47,18 +46,16 @@ public class Measurement {
     private BigDecimal bicepsP;
 
     protected Measurement() {
-        // dla JPA
+        // for JPA
     }
 
-    public Measurement(Long householdId, String person, Integer week) {
-        this.householdId = householdId;
-        this.person = person;
+    public Measurement(UUID personId, Integer week) {
+        this.personId = personId;
         this.week = week;
     }
 
     public Long getId() { return id; }
-    public Long getHouseholdId() { return householdId; }
-    public String getPerson() { return person; }
+    public UUID getPersonId() { return personId; }
     public Integer getWeek() { return week; }
     public BigDecimal getWeight() { return weight; }
     public BigDecimal getWaist() { return waist; }
@@ -68,9 +65,8 @@ public class Measurement {
     public BigDecimal getBicepsL() { return bicepsL; }
     public BigDecimal getBicepsP() { return bicepsP; }
 
-    /** Przepisuje wszystkie pola pomiaru (pełna zamiana, jak PUT). */
-    void applyValues(String person, Integer week, MeasurementValues v) {
-        this.person = person;
+    /** Replaces all values (like PUT). The person and week are set by the service. */
+    void applyValues(Integer week, MeasurementValues v) {
         this.week = week;
         this.weight = v.weight();
         this.waist = v.waist();

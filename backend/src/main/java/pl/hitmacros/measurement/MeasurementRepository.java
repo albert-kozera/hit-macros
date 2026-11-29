@@ -2,17 +2,25 @@ package pl.hitmacros.measurement;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface MeasurementRepository extends JpaRepository<Measurement, Long> {
 
-    List<Measurement> findAllByHouseholdIdOrderByPersonAscWeekAsc(Long householdId);
+    /** All measurements of persons in one household. */
+    @Query("select m from Measurement m join Person p on p.id = m.personId "
+            + "where p.householdId = :householdId order by p.displayName, m.week")
+    List<Measurement> findForHousehold(@Param("householdId") Long householdId);
 
-    Optional<Measurement> findByIdAndHouseholdId(Long id, Long householdId);
+    @Query("select m from Measurement m join Person p on p.id = m.personId "
+            + "where m.id = :id and p.householdId = :householdId")
+    Optional<Measurement> findInHousehold(@Param("id") Long id, @Param("householdId") Long householdId);
 
-    boolean existsByHouseholdId(Long householdId);
+    boolean existsByPersonId(UUID personId);
 
-    boolean existsByHouseholdIdAndPersonAndWeek(Long householdId, String person, Integer week);
+    boolean existsByPersonIdAndWeek(UUID personId, Integer week);
 
-    boolean existsByHouseholdIdAndPersonAndWeekAndIdNot(Long householdId, String person, Integer week, Long id);
+    boolean existsByPersonIdAndWeekAndIdNot(UUID personId, Integer week, Long id);
 }

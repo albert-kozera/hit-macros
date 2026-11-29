@@ -263,7 +263,12 @@ bez wierszy dla tego numeru pokaże placeholder („Treść dnia N w przygotowan
   `SHOPPING_EXTRAS` w `script.js:121`, kluczowanej numerem dnia.
 - Styl kodu: wcięcie 4 spacje; `data.js` i `script.js` zaczynają się od 8-spacjowego wcięcia
   (spadek po wklejeniu z bloku `<script>` w HTML) — zachowaj to, żeby diffy zostały czytelne.
-- Język projektu: polski (UI, komentarze, dane). Nazwy potraw i produktów po polsku.
+- **Język kodu i infrastruktury: angielski.** Kod, identyfikatory, komentarze, schemat i migracje bazy,
+  konfiguracja, skrypty, pliki na serwerze, dokumentacja i instrukcje dla agentów piszemy po angielsku.
+  Wyjątek: teksty interfejsu (UI) pozostają po polsku, dopóki nie zdecydujemy inaczej.
+  Nazwy potraw i produktów w danych (`data.js`, baza) zostają po polsku, bo to treść, nie kod.
+- **Osoba to nie imię.** Każda osoba i każde konto mają UUID. Pomiary należą do osoby (`person_id`),
+  a nie do tekstu z imieniem. Imię jest tylko etykietą do wyświetlania.
 
 ## Pomiary w repo (`measurements.json`)
 
