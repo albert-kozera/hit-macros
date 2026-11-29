@@ -38,6 +38,17 @@ services:
       - "127.0.0.1:8080:8080"
     mem_limit: 450m
 
+  # Frontend (Nginx ze statycznym buildem). Publikowany tylko na 127.0.0.1:8081,
+  # ruch z zewnątrz przychodzi przez Nginx hosta (hitmacros.mikrus.dev).
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8081:8080"
+    mem_limit: 64m
+
   # Tylko lokalnie: `docker compose --profile dev up`. Node działa w kontenerze, nie na hoście.
   web-dev:
     image: node:22-alpine
