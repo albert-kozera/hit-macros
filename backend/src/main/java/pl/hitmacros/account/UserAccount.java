@@ -32,6 +32,12 @@ public class UserAccount {
     @Column(name = "person_id", nullable = false, unique = true)
     private UUID personId;
 
+    @Column(nullable = false, length = 20)
+    private String theme = "light";
+
+    @Column(name = "column_order", nullable = false, length = 10)
+    private String columnOrder = "OWN_LEFT";
+
     protected UserAccount() {
         // for JPA
     }
@@ -50,6 +56,14 @@ public class UserAccount {
     public String getDisplayName() { return displayName; }
     public String getRole() { return role; }
     public UUID getPersonId() { return personId; }
+
+    public String getTheme() { return theme; }
+    public String getColumnOrder() { return columnOrder; }
+
+    public void changeSettings(String newTheme, String newColumnOrder) {
+        if (newTheme != null) this.theme = newTheme;
+        if (newColumnOrder != null) this.columnOrder = newColumnOrder;
+    }
 
     public void linkPerson(UUID newPersonId) {
         this.personId = newPersonId;

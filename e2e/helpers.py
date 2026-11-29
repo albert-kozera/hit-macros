@@ -20,10 +20,13 @@ def register(driver, app_url, user):
 
 
 def login(driver, app_url, user):
+    """Logs in and waits until the app has left the login page (or shows an error)."""
     driver.get(f"{app_url}/login")
     fill(driver, "input[type=email]", user["email"])
     fill(driver, "input[type=password]", user["password"])
     driver.find_element(By.CSS_SELECTOR, "form button.primary").click()
+    wait_for(driver, lambda d: "/login" not in d.current_url or d.find_elements(By.CSS_SELECTOR, "[role=alert]"))
+    assert "/login" not in driver.current_url, "login failed"
 
 
 def fill(driver, selector, value):

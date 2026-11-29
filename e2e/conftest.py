@@ -35,6 +35,35 @@ def driver(request):
     drv.quit()
 
 
+def make_driver():
+    options = Options()
+    options.add_argument("--window-size=1280,900")
+    options.add_argument("--lang=en-US")
+    drv = webdriver.Remote(command_executor=SELENIUM_URL, options=options)
+    drv.implicitly_wait(2)
+    return drv
+
+
+@pytest.fixture(scope="session")
+def plan_account():
+    """The only account that claims the start data in a run (there are two start persons, so
+    tests must not claim more). Plan tests log in as this account."""
+    from helpers import nav, register, wait_for
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+
+    user = {"email": f"plan-{uuid.uuid4().hex[:10]}@test.pl", "password": "haslo-plan-123", "name": "Planner"}
+    drv = make_driver()
+    try:
+        register(drv, APP_URL, user)
+        nav(drv, "Account & couple")
+        wait_for(drv, EC.element_to_be_clickable((By.XPATH, "//button[contains(., 'Assign to my account')]"))).click()
+        wait_for(drv, EC.text_to_be_present_in_element((By.CSS_SELECTOR, "body"), "Start data assigned"))
+    finally:
+        drv.quit()
+    return user
+
+
 @pytest.fixture
 def app_url():
     return APP_URL

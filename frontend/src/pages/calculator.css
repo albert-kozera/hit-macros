@@ -1,0 +1,27 @@
+.calc-page { display: grid; gap: 12px; min-width: 0; }
+
+.calc-intro,
+.calc-hint { margin: 0; font-size: 0.875rem; }
+
+.calc-inputs { display: grid; gap: 12px; grid-template-columns: 1fr; }
+.calc-inputs input { width: 100%; min-width: 0; }
+
+.calc-result {
+  display: grid; gap: 8px;
+  padding-top: 12px; border-top: 1px solid var(--line);
+}
+
+.calc-share-title { margin: 8px 0 0; font-size: 0.95rem; }
+
+.calc-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  flex-wrap: wrap; gap: 4px 12px;
+  color: var(--muted);
+}
+.calc-row b { color: var(--ink); overflow-wrap: anywhere; text-align: right; }
+
+.calc-empty { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+
+@media (min-width: 600px) {
+  .calc-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

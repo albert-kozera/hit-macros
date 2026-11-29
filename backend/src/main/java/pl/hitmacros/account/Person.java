@@ -26,6 +26,9 @@ public class Person {
     @Column(nullable = false)
     private boolean claimable;
 
+    @Column(nullable = false, length = 20)
+    private String color = "violet";
+
     protected Person() {
         // for JPA
     }
@@ -40,6 +43,11 @@ public class Person {
     public Long getHouseholdId() { return householdId; }
     public String getDisplayName() { return displayName; }
     public boolean isClaimable() { return claimable; }
+    public String getColor() { return color; }
+
+    public void setColor(String color) {
+        this.color = color;
+    }
 
     public void moveToHousehold(Long newHouseholdId) {
         this.householdId = newHouseholdId;

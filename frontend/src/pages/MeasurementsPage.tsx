@@ -1,36 +1,54 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useErrorText, useI18n } from '../i18n';
 import MeasurementChart from '../components/MeasurementChart';
+import { orderForViewer } from '../order';
+import { personColor } from '../palette';
 import { MEASURE_FIELDS, type Measurement } from '../types';
+import './measurements.css';
 
-type Draft = Omit<Measurement, 'id' | 'personName'>;
+type NumField = (typeof MEASURE_FIELDS)[number]['key'];
+type Body = Omit<Measurement, 'id' | 'personName'>;
+/** Raw text of the inputs, keyed by field name ("week" included). A missing key means empty or default. */
+type Texts = Record<string, string>;
 
-const emptyDraft = (personId: string, week: number): Draft => ({
-  personId,
-  week,
-  weight: null,
-  waist: null,
-  belly: null,
-  thigh: null,
-  chest: null,
-  bicepsL: null,
-  bicepsP: null,
-});
+/** Table columns; the two biceps values share one cell. */
+const GROUPS: { keys: NumField[]; labelKey: string }[] = [
+  { keys: ['weight'], labelKey: 'meas.col.weight' },
+  { keys: ['waist'], labelKey: 'meas.col.waist' },
+  { keys: ['belly'], labelKey: 'meas.col.belly' },
+  { keys: ['thigh'], labelKey: 'meas.col.thigh' },
+  { keys: ['chest'], labelKey: 'meas.col.chest' },
+  { keys: ['bicepsL', 'bicepsP'], labelKey: 'meas.col.biceps' },
+];
+
+/** Accepts "77.5" and "77,5". Empty text is null, anything that is not a number is NaN. */
+function toNumber(raw: string): number | null {
+  const s = raw.trim().replace(',', '.');
+  if (s === '') return null;
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+  return Number(s);
+}
 
 export default function MeasurementsPage() {
   const { me } = useAuth();
   const { t } = useI18n();
   const errorText = useErrorText();
   const ownPersonId = me!.personId;
-  const persons = me!.persons;
+  const orderedPersons = orderForViewer(me!.persons, ownPersonId, me!.columnOrder);
+  const rank = (personId: string) => {
+    const i = orderedPersons.findIndex((p) => p.id === personId);
+    return i < 0 ? orderedPersons.length : i;
+  };
 
   const [rows, setRows] = useState<Measurement[]>([]);
+  /** "all" or a person id. */
+  const [filter, setFilter] = useState<string>('all');
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [draft, setDraft] = useState<Draft>(() => emptyDraft(ownPersonId, 1));
-  // Raw text of the numeric inputs: a controlled number would drop a typed decimal point ("77." -> 77).
-  const [texts, setTexts] = useState<Partial<Record<keyof Draft, string>>>({});
+  const [editTexts, setEditTexts] = useState<Texts>({});
+  const [addPersonId, setAddPersonId] = useState<string>(ownPersonId);
+  const [addTexts, setAddTexts] = useState<Texts>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,49 +61,82 @@ export default function MeasurementsPage() {
   }, []);
 
   const nextWeekFor = (personId: string) => {
-    const mine = rows.filter((r) => r.personId === personId).map((r) => r.week);
-    return mine.length ? Math.max(...mine) + 1 : 1;
+    const weeks = rows.filter((r) => r.personId === personId).map((r) => r.week);
+    return weeks.length ? Math.max(...weeks) + 1 : 1;
   };
+
+  /** Turns the raw input text into a request body, or into the message to show. */
+  const readForm = (personId: string, weekRaw: string, texts: Texts): { body: Body } | { error: string } => {
+    const weekText = weekRaw.trim();
+    const week = Number(weekText);
+    if (!/^\d+$/.test(weekText) || week < 1) return { error: t('meas.invalidWeek') };
+    const nums = {} as Record<NumField, number | null>;
+    for (const f of MEASURE_FIELDS) {
+      const raw = texts[f.key] ?? '';
+      const n = toNumber(raw);
+      if (n !== null && Number.isNaN(n)) return { error: t('meas.invalidNumber', { value: raw.trim() }) };
+      nums[f.key] = n;
+    }
+    return { body: { personId, week, ...nums } };
+  };
+
+  const setEditText = (key: string, raw: string) => setEditTexts((prev) => ({ ...prev, [key]: raw }));
+  const setAddText = (key: string, raw: string) => setAddTexts((prev) => ({ ...prev, [key]: raw }));
 
   const startEdit = (m: Measurement) => {
+    const texts: Texts = { week: String(m.week) };
+    for (const f of MEASURE_FIELDS) texts[f.key] = m[f.key] === null ? '' : String(m[f.key]);
     setEditingId(m.id);
-    setDraft({ ...m });
-    setTexts({});
+    setEditTexts(texts);
     setError(null);
   };
 
-  const reset = () => {
+  const cancelEdit = () => {
     setEditingId(null);
-    setDraft(emptyDraft(ownPersonId, nextWeekFor(ownPersonId)));
-    setTexts({});
+    setEditTexts({});
   };
 
-  const setNum = (key: keyof Draft, raw: string) => {
-    setTexts((prev) => ({ ...prev, [key]: raw }));
-    const value = raw.trim() === '' ? null : Number(raw.replace(',', '.'));
-    setDraft((d) => ({ ...d, [key]: Number.isNaN(value) ? null : value }));
-  };
-
-  const shownValue = (key: keyof Draft): string => {
-    const typed = texts[key];
-    if (typed !== undefined) return typed;
-    const value = draft[key];
-    return value === null || value === undefined ? '' : String(value);
-  };
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const saveEdit = async (m: Measurement) => {
+    const form = readForm(m.personId, editTexts.week ?? '', editTexts);
+    if ('error' in form) {
+      setError(form.error);
+      return;
+    }
     setBusy(true);
     setError(null);
-    const body = JSON.stringify({ ...draft, week: Number(draft.week) });
     try {
-      if (editingId === null) {
-        await api('/api/measurements', { method: 'POST', body });
-      } else {
-        await api(`/api/measurements/${editingId}`, { method: 'PUT', body });
-      }
+      await api(`/api/measurements/${m.id}`, { method: 'PUT', body: JSON.stringify(form.body) });
+      cancelEdit();
       await load();
-      reset();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const changeAddPerson = (personId: string) => {
+    setAddPersonId(personId);
+    // The week goes back to the default (next free week) of the newly selected person.
+    setAddTexts((prev) => {
+      const next = { ...prev };
+      delete next.week;
+      return next;
+    });
+  };
+
+  const addMeasurement = async () => {
+    const form = readForm(addPersonId, addTexts.week ?? String(nextWeekFor(addPersonId)), addTexts);
+    if ('error' in form) {
+      setError(form.error);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api('/api/measurements', { method: 'POST', body: JSON.stringify(form.body) });
+      setAddTexts({});
+      await load();
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -94,88 +145,150 @@ export default function MeasurementsPage() {
   };
 
   const remove = async (id: number) => {
-    if (!window.confirm(t('measure.confirmDelete'))) return;
+    if (!window.confirm(t('meas.confirmDelete'))) return;
+    setBusy(true);
+    setError(null);
     try {
       await api(`/api/measurements/${id}`, { method: 'DELETE' });
-      if (editingId === id) reset();
+      if (editingId === id) cancelEdit();
       await load();
     } catch (err) {
       setError(errorText(err));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const sorted = [...rows].sort((a, b) => a.personName.localeCompare(b.personName) || a.week - b.week);
+  const visible = rows
+    .filter((r) => filter === 'all' || r.personId === filter)
+    .sort((a, b) => rank(a.personId) - rank(b.personId) || a.week - b.week);
+
+  const filterOptions = [
+    { id: 'all', label: t('meas.filter.all'), color: undefined as string | undefined },
+    ...orderedPersons.map((p) => ({ id: p.id, label: p.displayName, color: personColor(p.color) as string | undefined })),
+  ];
+
+  const personDot = (personId: string) => {
+    const person = orderedPersons.find((p) => p.id === personId);
+    return <span className="meas-dot" style={{ background: personColor(person?.color) }} aria-hidden="true" />;
+  };
+
+  /** Inputs for one table cell; the biceps pair is rendered as "L / P". */
+  const renderInputs = (keys: NumField[], texts: Texts, setText: (key: string, raw: string) => void) =>
+    keys.map((key, i) => (
+      <span key={key} className="meas-pair">
+        {i > 0 && <span className="muted">/</span>}
+        <input
+          inputMode="decimal"
+          className="meas-num"
+          aria-label={t(`meas.col.${key}`)}
+          value={texts[key] ?? ''}
+          onChange={(e) => setText(key, e.target.value)}
+        />
+      </span>
+    ));
 
   return (
-    <div className="stack">
+    <div className="stack meas-page">
+      <MeasurementChart rows={rows} persons={orderedPersons} field="weight" titleKey="chart.weight" unit="kg" />
+      <MeasurementChart rows={rows} persons={orderedPersons} field="waist" titleKey="chart.waist" unit="cm" />
+
       <section className="card">
-        <h2>{editingId === null ? t('measure.newTitle') : t('measure.editTitle')}</h2>
-        <form className="grid-form" onSubmit={submit}>
-          <label>
-            {t('measure.person')}
-            <select
-              value={draft.personId}
-              onChange={(e) => setDraft((d) => ({ ...d, personId: e.target.value, week: nextWeekFor(e.target.value) }))}
-              disabled={editingId !== null}
+        <h2>{t('meas.title')}</h2>
+        <div className="meas-filter-row" role="group" aria-label={t('meas.filter.label')}>
+          {filterOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className="ghost small meas-filter"
+              aria-pressed={filter === opt.id}
+              onClick={() => setFilter(opt.id)}
             >
-              {persons.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
-            </select>
-          </label>
-          <label>
-            {t('measure.week')}
-            <input type="number" min={1} required value={draft.week} onChange={(e) => setDraft((d) => ({ ...d, week: Number(e.target.value) }))} />
-          </label>
-          {MEASURE_FIELDS.map((f) => (
-            <label key={f.key}>
-              {t(f.labelKey)}
-              <input inputMode="decimal" value={shownValue(f.key)} onChange={(e) => setNum(f.key, e.target.value)} />
-            </label>
+              {opt.color && <span className="meas-dot" style={{ background: opt.color }} aria-hidden="true" />}
+              {opt.label}
+            </button>
           ))}
-          <div className="form-actions">
-            {editingId !== null && <button type="button" className="ghost" onClick={reset}>{t('measure.cancel')}</button>}
-            <button className="primary" disabled={busy}>{editingId === null ? t('measure.add') : t('measure.save')}</button>
-          </div>
-        </form>
+        </div>
         {error && <p className="error" role="alert">{error}</p>}
-      </section>
-
-      <MeasurementChart rows={rows} field="weight" titleKey="chart.weight" unit="kg" />
-      <MeasurementChart rows={rows} field="waist" titleKey="chart.waist" unit="cm" />
-
-      <section className="card">
-        <h2>{t('measure.allTitle')}</h2>
         <div className="table-wrap">
-          <table>
+          <table className="meas-table">
             <thead>
               <tr>
-                <th>Osoba</th>
-                <th>{t('measure.col.week')}</th>
-                <th>{t('measure.col.weight')}</th>
-                <th>{t('measure.col.waist')}</th>
-                <th>{t('measure.col.belly')}</th>
-                <th>{t('measure.col.thigh')}</th>
-                <th>{t('measure.col.chest')}</th>
-                <th>{t('measure.col.biceps')}</th>
-                <th aria-label={t('measure.actions')} />
+                <th>{t('meas.col.person')}</th>
+                <th>{t('meas.col.week')}</th>
+                {GROUPS.map((g) => <th key={g.labelKey}>{t(g.labelKey)}</th>)}
+                <th aria-label={t('meas.col.actions')} />
               </tr>
             </thead>
             <tbody>
-              {sorted.map((m) => (
-                <tr key={m.id} className={m.id === editingId ? 'active' : undefined}>
-                  <td>{m.personName}</td>
-                  <td>{m.week}</td>
-                  <td>{fmt(m.weight)}</td>
-                  <td>{fmt(m.waist)}</td>
-                  <td>{fmt(m.belly)}</td>
-                  <td>{fmt(m.thigh)}</td>
-                  <td>{fmt(m.chest)}</td>
-                  <td>{fmt(m.bicepsL)} / {fmt(m.bicepsP)}</td>
-                  <td className="row-actions">
-                    <button className="ghost small" onClick={() => startEdit(m)}>{t('measure.edit')}</button>
-                    <button className="ghost small danger" onClick={() => remove(m.id)}>{t('measure.delete')}</button>
-                  </td>
+              <tr className="meas-add">
+                <td>
+                  <select
+                    aria-label={t('meas.col.person')}
+                    value={addPersonId}
+                    disabled={busy}
+                    onChange={(e) => changeAddPerson(e.target.value)}
+                  >
+                    {orderedPersons.map((p) => <option key={p.id} value={p.id}>{p.displayName}</option>)}
+                  </select>
+                </td>
+                <td>
+                  <input
+                    inputMode="numeric"
+                    className="meas-num meas-week"
+                    aria-label={t('meas.col.week')}
+                    value={addTexts.week ?? String(nextWeekFor(addPersonId))}
+                    onChange={(e) => setAddText('week', e.target.value)}
+                  />
+                </td>
+                {GROUPS.map((g) => <td key={g.labelKey}>{renderInputs(g.keys, addTexts, setAddText)}</td>)}
+                <td className="row-actions">
+                  <button className="primary small" disabled={busy} onClick={addMeasurement}>{t('meas.add')}</button>
+                </td>
+              </tr>
+
+              {visible.length === 0 && (
+                <tr>
+                  <td colSpan={GROUPS.length + 3} className="muted">{t('meas.empty')}</td>
                 </tr>
-              ))}
+              )}
+
+              {visible.map((m) =>
+                m.id === editingId ? (
+                  <tr key={m.id} className="active">
+                    <td>
+                      <span className="meas-person">{personDot(m.personId)}{m.personName}</span>
+                    </td>
+                    <td>
+                      <input
+                        inputMode="numeric"
+                        className="meas-num meas-week"
+                        aria-label={t('meas.col.week')}
+                        value={editTexts.week ?? ''}
+                        onChange={(e) => setEditText('week', e.target.value)}
+                      />
+                    </td>
+                    {GROUPS.map((g) => <td key={g.labelKey}>{renderInputs(g.keys, editTexts, setEditText)}</td>)}
+                    <td className="row-actions">
+                      <button className="primary small" disabled={busy} onClick={() => saveEdit(m)}>{t('meas.save')}</button>
+                      <button className="ghost small" disabled={busy} onClick={cancelEdit}>{t('meas.cancel')}</button>
+                      <button className="ghost small danger" disabled={busy} onClick={() => remove(m.id)}>{t('meas.delete')}</button>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={m.id}>
+                    <td>
+                      <span className="meas-person">{personDot(m.personId)}{m.personName}</span>
+                    </td>
+                    <td>{m.week}</td>
+                    {GROUPS.map((g) => <td key={g.labelKey}>{g.keys.map((k) => fmt(m[k])).join(' / ')}</td>)}
+                    <td className="row-actions">
+                      <button className="ghost small" disabled={busy || editingId !== null} onClick={() => startEdit(m)}>{t('meas.edit')}</button>
+                      <button className="ghost small danger" disabled={busy} onClick={() => remove(m.id)}>{t('meas.delete')}</button>
+                    </td>
+                  </tr>
+                ),
+              )}
             </tbody>
           </table>
         </div>

@@ -19,6 +19,12 @@ versions per [Semantic Versioning](https://semver.org/lang/pl/):
 - Migration V4: persons table, UUID users, measurements re-pointed to persons.
 
 ### Added
+- **Account settings** (backend 3.4.0, migration V6): each person's colour (6 colours), column side
+  (own column left or right), theme (light, dark, sepia, ocean). `PATCH /api/auth/settings`.
+- **Calculator** (old feature): raw and cooked grams, yield, weight loss or gain, each person's share.
+- **Measurements**: inline add and edit in the table, person filter, form section removed, chart y-axis in whole units.
+- **Plan**: no flicker when switching day (previous day stays until the new data arrives); readable meal table.
+- Duommy logo opens the plan; the Plan tab is removed from the menu.
 - **Diet plan** (backend 3.3.0): product catalog, 13 plan days with status, meals per person, daily macros,
   percentages and protein per kg, shopping list with multiplier and day extras. Migration V5 imports the old data.
   Endpoints: `GET /api/plan/days`, `GET /api/plan/days/{day}`, `GET /api/plan/days/{day}/shopping?multiplier=`.

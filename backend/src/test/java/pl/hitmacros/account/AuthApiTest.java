@@ -143,6 +143,23 @@ class AuthApiTest {
         org.assertj.core.api.Assertions.assertThat(me.get("persons").get(0).get("displayName").asText()).isEqualTo("Ula");
     }
 
+    @Test
+    void settingsAreStoredAndValidated() throws Exception {
+        String token = register("settings-test@test.pl", "Settings");
+        mvc.perform(auth(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/auth/settings")
+                        .contentType(JSON).content("{\"theme\":\"dark\",\"columnOrder\":\"OWN_RIGHT\",\"personColor\":\"pink\"}"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.theme").value("dark"))
+                .andExpect(jsonPath("$.columnOrder").value("OWN_RIGHT"))
+                .andExpect(jsonPath("$.persons[?(@.linked==true)].color").value(hasSize(1)));
+        mvc.perform(auth(get("/api/auth/me"), token))
+                .andExpect(jsonPath("$.theme").value("dark"))
+                .andExpect(jsonPath("$.persons[0].color").value("pink"));
+        mvc.perform(auth(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/auth/settings")
+                        .contentType(JSON).content("{\"theme\":\"neon\"}"), token))
+                .andExpect(status().isBadRequest());
+    }
+
     private String register(String email, String name) throws Exception {
         String body = "{\"email\":\"" + email + "\",\"password\":\"haslo-testowe-2\",\"displayName\":\"" + name + "\"}";
         String response = mvc.perform(post("/api/auth/register").contentType(JSON).content(body))

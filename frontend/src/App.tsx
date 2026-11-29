@@ -7,6 +7,7 @@ import RegisterPage from './pages/RegisterPage';
 import MeasurementsPage from './pages/MeasurementsPage';
 import CouplePage from './pages/CouplePage';
 import PlanPage from './pages/PlanPage';
+import CalculatorPage from './pages/CalculatorPage';
 
 export default function App() {
   const { me, loading } = useAuth();
@@ -29,8 +30,9 @@ export default function App() {
       <Routes>
         <Route path="/plan" element={<PlanPage />} />
         <Route path="/pomiary" element={<MeasurementsPage />} />
+        <Route path="/kalkulator" element={<CalculatorPage />} />
         <Route path="/para" element={<CouplePage />} />
-        <Route path="*" element={<Navigate to="/pomiary" replace />} />
+        <Route path="*" element={<Navigate to="/plan" replace />} />
       </Routes>
     </Layout>
   );

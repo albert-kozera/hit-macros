@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useAuth } from '../auth';
 import { api } from '../api';
 import { useErrorText, useI18n } from '../i18n';
-import type { DayDetail, DayInfo, ShoppingList } from '../types';
+import { orderForViewer } from '../order';
+import { personColor } from '../palette';
+import type { DayDetail, DayInfo, PersonDto, PersonTotals, ShoppingList } from '../types';
+import './plan.css';
 
 const STATUS_ICON: Record<DayInfo['status'], string> = {
   COMPLETE: '✅',
@@ -29,13 +33,22 @@ function writeChecked(map: Record<string, string[]>): void {
   }
 }
 
+/** Sets the per-column accent colour as a CSS variable; the hex comes from palette.ts only. */
+function accentStyle(color: string): CSSProperties {
+  return { '--person-color': color } as CSSProperties;
+}
+
 export default function PlanPage() {
   const { t } = useI18n();
   const errorText = useErrorText();
+  const { me } = useAuth();
   const [days, setDays] = useState<DayInfo[] | null>(null);
   const [current, setCurrent] = useState<number | null>(null);
+  // The last loaded data stays on screen (dimmed) until the next day/multiplier arrives.
   const [detail, setDetail] = useState<DayDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [shop, setShop] = useState<ShoppingList | null>(null);
+  const [shopLoading, setShopLoading] = useState(false);
   const [multiplier, setMultiplier] = useState(1);
   const [checked, setChecked] = useState<Record<string, string[]>>(() => readChecked());
   const [error, setError] = useState<string | null>(null);
@@ -49,16 +62,59 @@ export default function PlanPage() {
       .catch((e) => setError(errorText(e)));
   }, []);
 
+  // Cancel flag: a response for a day we already left must not overwrite the newer one.
   useEffect(() => {
     if (current === null) return;
-    setDetail(null);
-    api<DayDetail>(`/api/plan/days/${current}`).then(setDetail).catch((e) => setError(errorText(e)));
+    let cancelled = false;
+    setDetailLoading(true);
+    api<DayDetail>(`/api/plan/days/${current}`)
+      .then((d) => {
+        if (cancelled) return;
+        setDetail(d);
+        setDetailLoading(false);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(errorText(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [current]);
+
+  useEffect(() => {
+    if (current === null) return;
+    let cancelled = false;
+    setShopLoading(true);
     api<ShoppingList>(`/api/plan/days/${current}/shopping?multiplier=${multiplier}`)
-      .then(setShop)
-      .catch((e) => setError(errorText(e)));
+      .then((s) => {
+        if (cancelled) return;
+        setShop(s);
+        setShopLoading(false);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(errorText(e));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [current, multiplier]);
 
   const dayChecks = useMemo(() => (current === null ? [] : checked[String(current)] ?? []), [checked, current]);
+
+  // Columns: the viewer's own person left or right per account setting; totals keep server order otherwise.
+  const columns = useMemo(() => {
+    if (!detail) return [];
+    const totalsById = new Map<string, PersonTotals>(detail.totals.map((p) => [p.personId, p]));
+    const viewerOrder: PersonDto[] = me ? orderForViewer(me.persons, me.personId, me.columnOrder) : [];
+    const ids = viewerOrder.map((p) => p.id).filter((id) => totalsById.has(id));
+    for (const p of detail.totals) if (!ids.includes(p.personId)) ids.push(p.personId);
+    return ids.flatMap((id) => {
+      const totals = totalsById.get(id);
+      if (!totals) return [];
+      const color = personColor(viewerOrder.find((p) => p.id === id)?.color);
+      return [{ personId: id, totals, color }];
+    });
+  }, [detail, me]);
 
   const toggle = (product: string) => {
     if (current === null) return;
@@ -89,7 +145,7 @@ export default function PlanPage() {
   }
 
   return (
-    <div className="stack">
+    <div className="stack plan-page">
       <section className="card">
         <h2>{t('plan.title')}</h2>
         <div className="day-strip" role="group" aria-label={t('plan.days')}>
@@ -110,7 +166,7 @@ export default function PlanPage() {
       </section>
 
       {detail && (
-        <section className="card">
+        <section className={`card${detailLoading ? ' loading' : ''}`} aria-busy={detailLoading}>
           {detail.meals.length === 0 ? (
             <p className="muted">{t('plan.noMeals')}</p>
           ) : (
@@ -118,44 +174,75 @@ export default function PlanPage() {
               <table className="meal-table">
                 <thead>
                   <tr>
-                    <th>{t('plan.meal')}</th>
-                    {detail.totals.map((p) => <th key={p.personId}>{p.personName}</th>)}
+                    <th scope="col">{t('plan.meal')}</th>
+                    {columns.map((c) => (
+                      <th scope="col" key={c.personId} className="person-col" style={accentStyle(c.color)}>
+                        {c.totals.personName}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {detail.meals.map((meal) => (
                     <tr key={meal.name}>
-                      <td className="meal-name">{meal.name}</td>
-                      {meal.persons.map((col) => (
-                        <td key={col.personId}>
-                          {col.items.length > 0 && (
-                            <>
-                              <div className="items">
-                                {col.items.map((i) => `${i.product} ${i.amount} ${i.unit}`).join(', ')}
-                              </div>
-                              <div className="macros">
-                                {col.kcal} kcal · B {col.b} g · T {col.t} g · W {col.w} g
-                              </div>
-                            </>
-                          )}
-                        </td>
-                      ))}
+                      <th scope="row" className="meal-name">
+                        <strong>{meal.name}</strong>
+                      </th>
+                      {columns.map((c) => {
+                        const col = meal.persons.find((p) => p.personId === c.personId);
+                        return (
+                          <td key={c.personId}>
+                            {col && col.items.length > 0 && (
+                              <>
+                                <ul className="items">
+                                  {col.items.map((i, idx) => (
+                                    <li key={`${i.product}-${idx}`}>
+                                      <strong>{i.product}</strong> {i.amount} {i.unit}
+                                    </li>
+                                  ))}
+                                </ul>
+                                <div className="macros">
+                                  <span>{col.kcal} kcal</span>
+                                  <span>B {col.b} g</span>
+                                  <span>T {col.t} g</span>
+                                  <span>W {col.w} g</span>
+                                </div>
+                              </>
+                            )}
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr className="total-row">
-                    <td>{t('plan.daySum')}</td>
-                    {detail.totals.map((p) => (
-                      <td key={p.personId}>
-                        <strong>{p.kcal} kcal</strong>
-                        <div className="macros">B {p.b} g · T {p.t} g · W {p.w} g</div>
-                        <div className="macros">
-                          {p.percentB}% / {p.percentT}% / {p.percentW}%
-                          {p.proteinPerKg !== null && ` · ${t('plan.protein')} ${p.proteinPerKg} g/kg`}
-                        </div>
-                      </td>
-                    ))}
+                    <th scope="row">{t('plan.daySum')}</th>
+                    {columns.map((c) => {
+                      const p = c.totals;
+                      return (
+                        <td key={c.personId}>
+                          <div className="total-kcal">
+                            {p.kcal} <span>kcal</span>
+                          </div>
+                          <div className="macros">
+                            <span>B {p.b} g</span>
+                            <span>T {p.t} g</span>
+                            <span>W {p.w} g</span>
+                          </div>
+                          <div className="macros">
+                            <span>
+                              {p.percentB}% / {p.percentT}% / {p.percentW}%
+                            </span>
+                            {p.proteinPerKg !== null && (
+                              <span>
+                                {t('plan.protein')} {p.proteinPerKg} g/kg
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      );
+                    })}
                   </tr>
                 </tfoot>
               </table>
@@ -182,35 +269,46 @@ export default function PlanPage() {
               ))}
             </div>
           </div>
-          {shop.categories.length === 0 ? (
-            <p className="muted">{t('plan.shopEmpty')}</p>
-          ) : (
-            <>
-              <p className="muted small">{t('plan.gramsHint')}</p>
-              {shop.categories.map((cat) => (
-                <div key={cat.name} className="shop-cat">
-                  <h3>{cat.name}</h3>
-                  <ul className="shop-list">
-                    {cat.items.map((item) => {
-                      const done = dayChecks.includes(item.product);
-                      return (
-                        <li key={item.product} className={done ? 'done' : undefined}>
-                          <label>
-                            <input type="checkbox" checked={done} onChange={() => toggle(item.product)} />
-                            <span>{item.product}</span>
-                            <span className="amount">{item.amount} {item.unit}</span>
-                          </label>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-              <button className="ghost small" onClick={resetChecks} disabled={dayChecks.length === 0}>
-                {t('plan.resetChecks')}
-              </button>
-            </>
-          )}
+          <div className={`shop-body${shopLoading ? ' loading' : ''}`} aria-busy={shopLoading}>
+            {shop.categories.length === 0 ? (
+              <p className="muted">{t('plan.shopEmpty')}</p>
+            ) : (
+              <>
+                <p className="muted small">{t('plan.gramsHint')}</p>
+                {shop.categories.map((cat) => (
+                  <div key={cat.name} className="shop-cat">
+                    <h3>{cat.name}</h3>
+                    <ul className="shop-list">
+                      {cat.items.map((item) => {
+                        const done = dayChecks.includes(item.product);
+                        return (
+                          <li key={item.product} className={done ? 'done' : undefined}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={done}
+                                disabled={shopLoading}
+                                onChange={() => toggle(item.product)}
+                              />
+                              <span>{item.product}</span>
+                              <span className="amount">{item.amount} {item.unit}</span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+                <button
+                  className="ghost small"
+                  onClick={resetChecks}
+                  disabled={shopLoading || dayChecks.length === 0}
+                >
+                  {t('plan.resetChecks')}
+                </button>
+              </>
+            )}
+          </div>
         </section>
       )}
     </div>

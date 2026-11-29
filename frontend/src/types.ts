@@ -8,6 +8,8 @@ export interface PersonDto {
   displayName: string;
   /** true when an account is attached to this person. */
   linked: boolean;
+  /** Colour key from palette.ts, chosen by the owner of this person. */
+  color: string;
 }
 
 export interface Me {
@@ -20,6 +22,10 @@ export interface Me {
   householdId: number;
   /** All persons of the household (1 for a single account, 2 for a duo). */
   persons: PersonDto[];
+  /** Theme key from theme list in settings (light, dark, sepia, ocean). */
+  theme: string;
+  /** OWN_LEFT or OWN_RIGHT: where the viewer's own column sits in tables. */
+  columnOrder: 'OWN_LEFT' | 'OWN_RIGHT';
 }
 
 export interface InviteResponse {

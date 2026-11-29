@@ -2,7 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useErrorText, useI18n } from '../i18n';
+import { PALETTE } from '../palette';
 import type { InviteResponse, PersonDto } from '../types';
+
+const THEMES = ['light', 'dark', 'sepia', 'ocean'] as const;
+const COLUMN_ORDERS = [
+  { key: 'OWN_LEFT', labelKey: 'settings.columnOwnLeft' },
+  { key: 'OWN_RIGHT', labelKey: 'settings.columnOwnRight' },
+] as const;
 
 /** Account and couple settings. A new account is single; it becomes a duo by linking. */
 export default function CouplePage() {
@@ -14,6 +21,9 @@ export default function CouplePage() {
   const [claimable, setClaimable] = useState<PersonDto[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [settingsSaved, setSettingsSaved] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const isDuo = (me?.persons.length ?? 0) >= 2;
 
@@ -25,6 +35,24 @@ export default function CouplePage() {
   }, [isDuo]);
 
   if (!me) return null;
+
+  const ownPerson = me.persons.find((p) => p.id === me.personId);
+
+  /** Sends one settings change, then reloads `me` so the theme and colours update everywhere. */
+  const saveSetting = async (body: Record<string, string>) => {
+    setSettingsError(null);
+    setSettingsSaved(null);
+    setSaving(true);
+    try {
+      await api('/api/auth/settings', { method: 'PATCH', body: JSON.stringify(body) });
+      await refresh();
+      setSettingsSaved(t('settings.saved'));
+    } catch (err) {
+      setSettingsError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const invite = async () => {
     setError(null);
@@ -60,6 +88,86 @@ export default function CouplePage() {
 
   return (
     <div className="stack">
+      <section className="stack settings-section" aria-labelledby="settings-heading">
+        <h2 id="settings-heading">{t('settings.title')}</h2>
+
+        <div className="card">
+          <h3>{t('settings.colorTitle')}</h3>
+          <div className="swatch-row">
+            <div className="swatch-list" role="group" aria-label={t('settings.colorTitle')}>
+              {PALETTE.map((c) => {
+                const active = ownPerson?.color === c.key;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    className="swatch"
+                    aria-pressed={active}
+                    aria-label={t(`settings.color.${c.key}`)}
+                    title={t(`settings.color.${c.key}`)}
+                    disabled={saving}
+                    style={{ background: c.hex }}
+                    onClick={() => saveSetting({ personColor: c.key })}
+                  />
+                );
+              })}
+            </div>
+            {ownPerson && <span className="muted">{ownPerson.displayName}</span>}
+          </div>
+        </div>
+
+        <div className="card">
+          <fieldset className="radio-group" disabled={saving}>
+            <legend><h3>{t('settings.columnTitle')}</h3></legend>
+            <p className="muted small">{t('settings.columnDesc')}</p>
+            {COLUMN_ORDERS.map((o) => (
+              <label key={o.key} className="radio-option">
+                <input
+                  type="radio"
+                  name="column-order"
+                  value={o.key}
+                  checked={me.columnOrder === o.key}
+                  onChange={() => saveSetting({ columnOrder: o.key })}
+                />
+                <span>{t(o.labelKey)}</span>
+              </label>
+            ))}
+          </fieldset>
+        </div>
+
+        <div className="card">
+          <h3>{t('settings.themeTitle')}</h3>
+          <div className="theme-grid">
+            {THEMES.map((key) => {
+              const active = me.theme === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className="theme-card"
+                  aria-pressed={active}
+                  disabled={saving}
+                  onClick={() => saveSetting({ theme: key })}
+                >
+                  <span className="theme-preview" data-theme={key} aria-hidden="true">
+                    <span className="tp-bar" />
+                    <span className="tp-surface">
+                      <span className="tp-title" />
+                      <span className="tp-text" />
+                      <span className="tp-btn" />
+                    </span>
+                  </span>
+                  <span className="theme-name">{t(`settings.theme.${key}`)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {settingsSaved && <p className="success" role="status">{settingsSaved}</p>}
+        {settingsError && <p className="error" role="alert">{settingsError}</p>}
+      </section>
+
       <section className="card">
         <h2>{isDuo ? t('couple.titleDuo') : t('couple.titleSingle')}</h2>
         <ul className="members">
